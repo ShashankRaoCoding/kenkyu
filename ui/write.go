@@ -1,12 +1,17 @@
 package ui
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strings"
 
+	"github.com/ShashankRaoCoding/kenkyu/docx"
+	"github.com/ShashankRaoCoding/kenkyu/seed"
 	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
@@ -34,6 +39,69 @@ func (u *UI) createDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirect(w, r, fmt.Sprintf("/write/%d", id))
+}
+
+// importDocument turns an uploaded .docx into a new draft. Citations whose
+// papers are in the library become [@key]; the rest keep their text.
+func (u *UI) importDocument(w http.ResponseWriter, r *http.Request) {
+	f, hdr, err := r.FormFile("docx")
+	if err != nil {
+		redirect(w, r, withFlash("/write", "Choose a Word (.docx) file to import."))
+		return
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, 64<<20))
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	papers, err := u.st.Papers("", 0)
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	m := seed.NewMatcher(papers)
+	md, rep, err := docx.ToMarkdown(bytes.NewReader(b), int64(len(b)), func(it docx.Item) (string, bool) {
+		p, _, ok := m.Match(it)
+		return p.Citekey, ok
+	})
+	if err != nil {
+		redirect(w, r, withFlash("/write", hdr.Filename+" could not be read as a Word document: "+err.Error()))
+		return
+	}
+	title := rep.Title
+	if title == "" {
+		title = strings.TrimSuffix(filepath.Base(hdr.Filename), filepath.Ext(hdr.Filename))
+	}
+	id, err := u.st.CreateDocument(title)
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	if err := u.st.SaveDocument(store.Document{ID: id, Title: title, Body: md}); err != nil {
+		u.fail(w, err)
+		return
+	}
+	redirect(w, r, withFlash(fmt.Sprintf("/write/%d", id), importSummary(hdr.Filename, rep)))
+}
+
+func importSummary(file string, rep docx.MarkdownReport) string {
+	if rep.Citations == 0 {
+		return "Imported " + file + ". It had no citations kenkyu could read."
+	}
+	msg := fmt.Sprintf("Imported %s: %d of %d citations linked to the library.", file, rep.Linked, rep.Citations)
+	if n := len(rep.Kept); n > 0 {
+		shown := rep.Kept
+		if n > 4 {
+			shown = shown[:4]
+		}
+		msg += " Kept as typed text, since a cited paper is not in the library: " + strings.Join(shown, "; ")
+		if n > 4 {
+			msg += fmt.Sprintf(" and %d more", n-4)
+		}
+		msg += "."
+	}
+	return msg
 }
 
 // docJSON is what the editor page script reads.

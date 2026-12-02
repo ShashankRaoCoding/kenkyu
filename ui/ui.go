@@ -144,6 +144,7 @@ func (u *UI) Routes(s *server.Server) {
 	s.Handle("GET /write", u.writeList)
 	s.Handle("POST /write", u.createDocument)
 	s.Handle("POST /write/suggest", u.suggest)
+	s.Handle("POST /write/import", u.importDocument)
 	s.Handle("GET /write/{id}", u.documentPage)
 	s.Handle("POST /write/{id}", u.saveDocument)
 	s.Handle("POST /write/{id}/delete", u.deleteDocument)

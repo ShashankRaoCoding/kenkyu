@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -79,7 +80,7 @@ func extractZip(zr *zip.Reader) ([]Sentence, error) {
 		}
 		var out []Sentence
 		for i, p := range paras {
-			out = append(out, sentences(i+1, p)...)
+			out = append(out, sentences(i+1, p.segs)...)
 		}
 		return out, nil
 	}
@@ -91,6 +92,24 @@ func extractZip(zr *zip.Reader) ([]Sentence, error) {
 type segment struct {
 	text string
 	cite *Citation // non-nil: this segment is a citation
+	fmt  runFormat
+}
+
+// runFormat is the direct formatting of a run, plus its character style.
+type runFormat struct {
+	bold, italic, boldSet, italicSet bool
+	style                            string // character style id (w:rStyle)
+}
+
+// para is one paragraph: its text and citations, and what Markdown needs
+// to know about its kind.
+type para struct {
+	segs    []segment
+	style   string // paragraph style id (w:pStyle)
+	outline int    // w:outlineLvl set on the paragraph, else -1
+	list    bool   // has w:numPr
+	numID   string
+	ilvl    int
 }
 
 type field struct {
@@ -105,12 +124,16 @@ type sdt struct {
 	text    strings.Builder
 }
 
-func paragraphs(r io.Reader) ([][]segment, error) {
+func paragraphs(r io.Reader) ([]para, error) {
 	dec := xml.NewDecoder(r)
 	var (
-		paras   [][]segment
+		paras   []para
 		cur     []segment
+		props   = para{outline: -1}
 		inPara  int
+		inPPr   int
+		inRun   int
+		run     runFormat
 		fields  []*field
 		sdts    []*sdt
 		inInstr bool
@@ -128,6 +151,17 @@ func paragraphs(r io.Reader) ([][]segment, error) {
 	write := func(s string) {
 		if inDel > 0 {
 			return
+		}
+		// A bibliography or table of contents is generated text, not prose.
+		for _, f := range fields {
+			if isDropInstr(f.instr.String()) {
+				return
+			}
+		}
+		for _, sd := range sdts {
+			if sd.content && isDropTag(sd.tag) {
+				return
+			}
 		}
 		if len(fields) > 0 {
 			top := fields[len(fields)-1]
@@ -148,11 +182,16 @@ func paragraphs(r io.Reader) ([][]segment, error) {
 			sd.text.WriteString(s)
 			return
 		}
-		if n := len(cur); n > 0 && cur[n-1].cite == nil {
+		if n := len(cur); n > 0 && cur[n-1].cite == nil && cur[n-1].fmt == run {
 			cur[n-1].text += s
 			return
 		}
-		cur = append(cur, segment{text: s})
+		cur = append(cur, segment{text: s, fmt: run})
+	}
+	// <w:b/> and <w:b w:val="true"/> turn formatting on; w:val="0" or "false" off.
+	on := func(e xml.StartElement) bool {
+		v := attr(e, "val")
+		return v != "0" && v != "false" && v != "off" && v != "none"
 	}
 	for {
 		tok, err := dec.Token()
@@ -168,8 +207,45 @@ func paragraphs(r io.Reader) ([][]segment, error) {
 			case "p":
 				if inPara == 0 {
 					cur = nil
+					props = para{outline: -1}
 				}
 				inPara++
+			case "pPr":
+				inPPr++
+			case "pStyle":
+				if inPPr > 0 && inPara == 1 {
+					props.style = attr(t, "val")
+				}
+			case "outlineLvl":
+				if inPPr > 0 && inPara == 1 {
+					if n, err := strconv.Atoi(attr(t, "val")); err == nil {
+						props.outline = n
+					}
+				}
+			case "numId":
+				if inPPr > 0 && inPara == 1 {
+					props.numID = attr(t, "val")
+					props.list = props.numID != "0"
+				}
+			case "ilvl":
+				if inPPr > 0 && inPara == 1 {
+					props.ilvl, _ = strconv.Atoi(attr(t, "val"))
+				}
+			case "r":
+				inRun++
+				run = runFormat{}
+			case "b":
+				if inRun > 0 && inPPr == 0 {
+					run.bold, run.boldSet = on(t), true
+				}
+			case "i":
+				if inRun > 0 && inPPr == 0 {
+					run.italic, run.italicSet = on(t), true
+				}
+			case "rStyle":
+				if inRun > 0 && inPPr == 0 {
+					run.style = attr(t, "val")
+				}
 			case "t":
 				inText = true
 			case "instrText":
@@ -213,9 +289,15 @@ func paragraphs(r io.Reader) ([][]segment, error) {
 			case "p":
 				inPara--
 				if inPara == 0 {
-					paras = append(paras, cur)
+					props.segs = cur
+					paras = append(paras, props)
 					cur = nil
 				}
+			case "pPr":
+				inPPr--
+			case "r":
+				inRun--
+				run = runFormat{}
 			case "t":
 				inText = false
 			case "instrText":
@@ -259,6 +341,16 @@ func attr(e xml.StartElement, name string) string {
 	}
 	return ""
 }
+
+// isDropInstr reports fields whose text is generated from elsewhere: a
+// reference list (Mendeley, Zotero, EndNote) or a table of contents.
+func isDropInstr(instr string) bool {
+	s := strings.TrimSpace(instr)
+	return strings.Contains(s, "BIBLIOGRAPHY") || strings.HasPrefix(s, "ADDIN ZOTERO_BIBL") ||
+		strings.HasPrefix(s, "ADDIN EN.REFLIST") || strings.HasPrefix(s, "TOC ") || s == "TOC"
+}
+
+func isDropTag(tag string) bool { return strings.HasPrefix(tag, "MENDELEY_BIBLIOGRAPHY") }
 
 func isCiteInstr(instr string) bool {
 	s := strings.TrimSpace(instr)
