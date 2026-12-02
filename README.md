@@ -35,6 +35,7 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. The only fe
    - Cite with Pandoc-style keys, `[@Smith2020]` or `[@Smith2020; @Doe2019]` (type `[@` for completion). They show as *(Smith et al., 2020; Doe, 2019)*; click one to jump to it in the reference list, and ↩ there to jump back.
    - Finish a sentence and the claims that back it appear beside it. Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
    - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
+   - Every heading shows how many words its section holds, counting the subsections under it. Citations, code and the heading itself are left out.
    - Type `/` at the start of a line or after a space for blocks: headings, lists, to-dos, quotes, code, a divider or a citation.
 4. **Search while writing.** Paste a draft sentence on **Search**. Results update as you type: ranked claims, the words that matched, and the papers behind each claim, grouped by link type. Click a citekey to copy it.
 5. **Getting around.** A sidebar lists your documents and the library.

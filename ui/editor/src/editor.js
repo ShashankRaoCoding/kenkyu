@@ -4,7 +4,7 @@
 // Markup is shown again wherever the cursor touches it, so it stays plain
 // text you can edit. Build with `npm run build`; see package.json.
 
-import { EditorState, StateEffect } from "@codemirror/state";
+import { EditorState, StateEffect, StateField } from "@codemirror/state";
 import {
   EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection,
   highlightActiveLine, placeholder as placeholderExt,
@@ -188,6 +188,70 @@ function livePreview(papers) {
   );
 }
 
+// ---------- word counts beside headings ----------
+
+// Words in running text: citations, code and Markdown marks don't count.
+const WORD = /[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*/gu;
+const ATX = /^ {0,3}(#{1,6})(?:[ \t]|$)/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+
+export function countWords(line) {
+  const prose = line.replace(CITE_GROUP, " ").replace(/(`+)[^`]*?\1/g, " ").replace(/\]\([^)]*\)/g, "]");
+  return (prose.match(WORD) || []).length;
+}
+
+// For each heading line: [line number, words in its section]. A section runs
+// to the next heading of the same or a higher level, so a # counts the ##
+// sections under it. The heading's own words are not counted.
+export function sectionCounts(doc) {
+  const heads = []; // {line, level, words}
+  const open = [];  // headings whose sections are still running
+  let fence = null;
+  for (let i = 1; i <= doc.lines; i++) {
+    const text = doc.line(i).text;
+    const f = FENCE.exec(text);
+    if (fence) { if (f && f[1][0] === fence[0] && f[1].length >= fence.length) fence = null; continue; }
+    if (f) { fence = f[1]; continue; }
+    const h = ATX.exec(text);
+    if (h) {
+      const level = h[1].length;
+      while (open.length && open[open.length - 1].level >= level) open.pop();
+      const head = { line: i, level, words: 0 };
+      heads.push(head);
+      open.push(head);
+      continue;
+    }
+    if (!open.length) continue;
+    const n = countWords(text);
+    if (n) for (const o of open) o.words += n;
+  }
+  return heads.map((h) => [h.line, h.words]);
+}
+
+class CountWidget extends WidgetType {
+  constructor(n) { super(); this.n = n; }
+  eq(o) { return o.n === this.n; }
+  toDOM() {
+    const s = document.createElement("span");
+    s.className = "cm-wordcount";
+    s.textContent = this.n.toLocaleString() + (this.n === 1 ? " word" : " words");
+    s.setAttribute("aria-label", s.textContent + " in this section");
+    return s;
+  }
+  ignoreEvent() { return true; }
+}
+
+function countDecorations(state) {
+  return Decoration.set(sectionCounts(state.doc).map(([line, n]) =>
+    Decoration.widget({ widget: new CountWidget(n), side: 1 }).range(state.doc.line(line).to)));
+}
+
+const wordCounts = StateField.define({
+  create: countDecorations,
+  update: (deco, tr) => (tr.docChanged ? countDecorations(tr.state) : deco),
+  provide: (f) => EditorView.decorations.from(f),
+});
+
 // ---------- look ----------
 
 const highlight = HighlightStyle.define([
@@ -214,6 +278,10 @@ const theme = EditorView.theme({
   ".cm-h2": { fontSize: "1.5em" },
   ".cm-h3": { fontSize: "1.25em" },
   ".cm-h4, .cm-h5, .cm-h6": { fontSize: "1.1em" },
+  ".cm-wordcount": {
+    marginLeft: ".8rem", fontFamily: "var(--pico-font-family)", fontSize: ".78rem", fontWeight: "400",
+    color: "var(--pico-muted-color)", whiteSpace: "nowrap", userSelect: "none", verticalAlign: "middle",
+  },
   ".cm-hr": { position: "relative" },
   ".cm-hr::after": {
     content: '""', position: "absolute", left: ".25rem", right: ".25rem", top: "50%",
@@ -385,6 +453,7 @@ export function mount(parent, opts) {
         markdown({ base: markdownLanguage }),
         syntaxHighlighting(highlight),
         livePreview(papers),
+        wordCounts,
         autocompletion({ override: [citeCompletion(papers), slashCompletion], icons: false }),
         keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
         placeholderExt(opts.placeholder || ""),
@@ -452,4 +521,4 @@ export function mount(parent, opts) {
   };
 }
 
-window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt };
+window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts };
