@@ -183,7 +183,7 @@ a.bookmarklet-link {
 a.bookmarklet-link:active { cursor: grabbing; }
 
 
-/* ---------- App shell: sidebar + page, like Notion and Obsidian ---------- */
+/* ---------- App shell: sidebar + page ---------- */
 :root {
   --pico-font-size: 100%;            /* Pico grows text on wide screens; keep it steady */
   --k-sidebar-w: 15.5rem;

@@ -4,7 +4,7 @@ A local, LLM-free claim library: annotate papers with the claims they support, t
 
 **Write the sentence, find the citation.**
 
-Unlike traditional citation managers that organise *papers*. kenkyu organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
+Unlike traditional citation managers that organise *papers*, kenkyu organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
 
 
 ## Build
@@ -31,13 +31,13 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. The only fe
 
    If Mendeley later exports the same paper under a different citekey, `import` reports it as a DOI clash and leaves both as they are.
 2. **Add claims while reading.** On **Add claim**, pick a paper, write the claim in your own words, and set the link type, page, tags and an optional quote. As you type, similar claims already in the library appear. If one says the same thing, click **Link paper here** to add the paper to that claim instead of creating a duplicate.
-3. **Write in kenkyu.** **Write** holds your drafts: Markdown that styles itself as you type, like Obsidian (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
+3. **Write in kenkyu.** **Write** holds your drafts: Markdown that styles itself as you type (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
    - Cite with Pandoc-style keys, `[@Smith2020]` or `[@Smith2020; @Doe2019]` (type `[@` for completion). They show as *(Smith et al., 2020; Doe, 2019)*; click one to jump to it in the reference list, and ↩ there to jump back.
    - Finish a sentence and the claims that back it appear beside it. Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
    - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
-   - Type `/` at the start of a line or after a space for Notion-style blocks: headings, lists, to-dos, quotes, code, a divider or a citation.
+   - Type `/` at the start of a line or after a space for blocks: headings, lists, to-dos, quotes, code, a divider or a citation.
 4. **Search while writing.** Paste a draft sentence on **Search**. Results update as you type: ranked claims, the words that matched, and the papers behind each claim, grouped by link type. Click a citekey to copy it.
-5. **Getting around.** A sidebar, as in Notion or Obsidian, lists your documents and the library.
+5. **Getting around.** A sidebar lists your documents and the library.
    - **Ctrl/Cmd+K** opens the quick switcher: type to jump to any document, paper or claim, or to search claims, start a document or add a paper from a pasted DOI.
    - **Ctrl/Cmd+\\** hides the sidebar; **Suggestions** in the Write page's top bar hides the suggestions panel. Both are remembered.
    - The theme button at the bottom of the sidebar cycles system, light and dark.
@@ -101,6 +101,6 @@ Search is deterministic, so every result can be explained and reproduced.
 1. **v0.2:** TF-IDF cosine similarity search; single-source claim report.
 2. **v0.3:** field synonym list (for example GRN = gene regulatory network), applied before ranking; tag browser.
 3. **v0.4:** draft checker: paste a whole section and flag sentences with no matching claim.
-4. **Later:** export claims to Obsidian notes.
+4. **Later:** export claims as Markdown notes.
 
 Open questions: nestable claims; keeping citekeys in sync when the Mendeley library changes; inserting citations into Word directly.
