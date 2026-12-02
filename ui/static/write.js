@@ -153,6 +153,14 @@
     },
     onSentence: suggest,
     onCiteClick: showRef,
+    // Pasted, dropped or /Image pictures are kept in the library.
+    uploadImage: async (file) => {
+      const f = new FormData();
+      f.set("image", file, file.name || "image.png");
+      const res = await fetch("/images", { method: "POST", body: f });
+      if (!res.ok) throw new Error((await res.text()).trim() || res.status);
+      return res.json();
+    },
   });
   renderRefs();
   loadPapers();

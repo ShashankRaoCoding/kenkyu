@@ -77,6 +77,41 @@ class CiteWidget extends WidgetType {
   ignoreEvent() { return false; }
 }
 
+// ---------- images ----------
+
+// ![alt](url) or ![alt](url "title"), as the Markdown parser's Image node.
+const IMAGE_SRC = /^!\[([^\]]*)\]\(\s*<?([^\s)>]+)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)$/;
+
+class ImageWidget extends WidgetType {
+  constructor(url, alt) { super(); this.url = url; this.alt = alt; }
+  eq(o) { return o.url === this.url && o.alt === this.alt; }
+  toDOM(view) {
+    const wrap = document.createElement("span");
+    wrap.className = "cm-image";
+    const img = document.createElement("img");
+    img.src = this.url;
+    img.alt = this.alt;
+    img.title = this.alt;
+    img.draggable = false;
+    // Line heights change once the picture arrives.
+    img.onload = () => view.requestMeasure();
+    img.onerror = () => {
+      wrap.classList.add("cm-image-missing");
+      wrap.textContent = "Image not found: " + (this.alt || this.url);
+      view.requestMeasure();
+    };
+    wrap.append(img);
+    return wrap;
+  }
+  ignoreEvent() { return false; }
+}
+
+// Markdown for an uploaded image; the file name, less its extension, is the alt text.
+export function imageMarkdown(name, url) {
+  const alt = (name || "image").replace(/\.[a-z0-9]+$/i, "").replace(/[\[\]\\]/g, "").trim() || "image";
+  return `![${alt}](${url})`;
+}
+
 // ---------- live preview ----------
 
 const refresh = StateEffect.define();
@@ -112,6 +147,17 @@ function buildDecorations(view, papers) {
             lineClass(line.from, "cm-quote");
             p = line.to + 1;
           }
+        }
+        if (name === "Image") {
+          const m = IMAGE_SRC.exec(state.doc.sliceString(node.from, node.to));
+          if (m) {
+            const w = new ImageWidget(m[2], m[1]);
+            lineClass(node.from, "cm-imgline");
+            // Editing it: show the Markdown and the picture below it.
+            if (touches(sel, node.from, node.to)) out.push(Decoration.widget({ widget: w, side: 1 }).range(node.to));
+            else out.push(Decoration.replace({ widget: w }).range(node.from, node.to));
+          }
+          return false;
         }
         if (name === "FencedCode" || name === "CodeBlock") {
           code.push([node.from, node.to]);
@@ -196,7 +242,7 @@ const ATX = /^ {0,3}(#{1,6})(?:[ \t]|$)/;
 const FENCE = /^ {0,3}(`{3,}|~{3,})/;
 
 export function countWords(line) {
-  const prose = line.replace(CITE_GROUP, " ").replace(/(`+)[^`]*?\1/g, " ").replace(/\]\([^)]*\)/g, "]");
+  const prose = line.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(CITE_GROUP, " ").replace(/(`+)[^`]*?\1/g, " ").replace(/\]\([^)]*\)/g, "]");
   return (prose.match(WORD) || []).length;
 }
 
@@ -282,6 +328,17 @@ const theme = EditorView.theme({
     marginLeft: ".8rem", fontFamily: "var(--pico-font-family)", fontSize: ".78rem", fontWeight: "400",
     color: "var(--pico-muted-color)", whiteSpace: "nowrap", userSelect: "none", verticalAlign: "middle",
   },
+  ".cm-image": { display: "block", margin: ".5rem 0" },
+  // The zero-width cursor helpers beside a block picture would each open an
+  // empty line box above and below it.
+  ".cm-imgline .cm-widgetBuffer": { display: "none" },
+  ".cm-image img": {
+    display: "block", maxWidth: "100%", maxHeight: "32rem", borderRadius: ".3rem",
+    border: "1px solid var(--pico-muted-border-color)",
+  },
+  ".cm-image-missing": {
+    fontFamily: "var(--pico-font-family)", fontSize: ".85rem", color: "var(--k-contradicts, #b23a3a)",
+  },
   ".cm-hr": { position: "relative" },
   ".cm-hr::after": {
     content: '""', position: "absolute", left: ".25rem", right: ".25rem", top: "50%",
@@ -348,6 +405,7 @@ const SLASH = [
   { label: "To-do", detail: "- [ ]", prefix: "- [ ] " },
   { label: "Quote", detail: ">", prefix: "> " },
   { label: "Citation", detail: "[@citekey]", cite: true },
+  { label: "Image", detail: "upload a picture", image: true },
   { label: "Code block", detail: "```", block: "```\n", after: "\n```", },
   { label: "Divider", detail: "---", block: "---\n", after: "" },
 ];
@@ -357,6 +415,11 @@ function applySlash(cmd) {
     // from..to is the word after the slash; remove the slash too.
     const start = from - 1;
     const line = view.state.doc.lineAt(start);
+    if (cmd.image) {
+      view.dispatch({ changes: { from: start, to }, selection: { anchor: start } });
+      pickImages(view);
+      return;
+    }
     if (cmd.cite) {
       view.dispatch({ changes: { from: start, to, insert: "[@]" }, selection: { anchor: start + 2 } });
       startCompletion(view);
@@ -401,6 +464,49 @@ function slashCompletion(ctx) {
   };
 }
 
+// ---------- adding images: paste, drop, /Image ----------
+
+const uploaders = new WeakMap(); // view -> opts.uploadImage
+
+// Uploads the images and writes each on its own line at pos (default: the
+// cursor). Other files are ignored.
+export async function insertImages(view, files, pos) {
+  const upload = uploaders.get(view);
+  const images = [...files].filter((f) => f.type.startsWith("image/"));
+  if (!upload || !images.length) return false;
+  let md = [];
+  for (const f of images) {
+    try {
+      const { url, name } = await upload(f);
+      md.push(imageMarkdown(name || f.name, url));
+    } catch (e) {
+      alert(`Could not add ${f.name || "the image"}: ${e.message || e}`);
+    }
+  }
+  if (!md.length) return true;
+  const { state } = view;
+  const at = Math.min(pos ?? state.selection.main.head, state.doc.length);
+  const line = state.doc.lineAt(at);
+  const before = at > line.from ? "\n\n" : "";
+  const after = at < line.to ? "\n\n" : "";
+  const text = before + md.join("\n\n") + after;
+  view.dispatch({ changes: { from: at, insert: text }, selection: { anchor: at + text.length - after.length }, scrollIntoView: true });
+  view.focus();
+  return true;
+}
+
+function pickImages(view) {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/png,image/jpeg,image/gif,image/webp,image/bmp";
+  input.multiple = true;
+  const at = view.state.selection.main.head;
+  input.onchange = () => insertImages(view, input.files, at);
+  input.click();
+}
+
+const hasImage = (dt) => dt && [...dt.items || []].some((i) => i.kind === "file" && i.type.startsWith("image/"));
+
 // ---------- the sentence being written ----------
 
 // Abbreviations whose full stop does not end a sentence: "Smith et al.
@@ -424,7 +530,7 @@ export function sentenceAt(state) {
     else { end = m.index; break; }
   }
   return line.text.slice(start, end)
-    .replace(CITE_GROUP, " ").replace(/[#*_`>~]+/g, " ").replace(/\s+/g, " ").trim();
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(CITE_GROUP, " ").replace(/[#*_`>~]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 // ---------- mount ----------
@@ -459,6 +565,19 @@ export function mount(parent, opts) {
         placeholderExt(opts.placeholder || ""),
         theme,
         EditorView.domEventHandlers({
+          paste(ev, view) {
+            if (!hasImage(ev.clipboardData)) return false;
+            ev.preventDefault();
+            insertImages(view, ev.clipboardData.files);
+            return true;
+          },
+          drop(ev, view) {
+            if (!hasImage(ev.dataTransfer)) return false;
+            ev.preventDefault();
+            const pos = view.posAtCoords({ x: ev.clientX, y: ev.clientY });
+            insertImages(view, ev.dataTransfer.files, pos ?? undefined);
+            return true;
+          },
           mousedown(ev) {
             const k = ev.target.closest && ev.target.closest(".cm-cite-key");
             if (!k) return false;
@@ -480,6 +599,8 @@ export function mount(parent, opts) {
       ],
     }),
   });
+
+  if (opts.uploadImage) uploaders.set(view, opts.uploadImage);
 
   return {
     view,
@@ -521,4 +642,4 @@ export function mount(parent, opts) {
   };
 }
 
-window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts };
+window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts, imageMarkdown };

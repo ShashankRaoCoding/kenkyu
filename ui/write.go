@@ -181,6 +181,8 @@ func (u *UI) downloadDocument(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(strings.TrimSpace(body), "#") {
 		body = "# " + d.Title + "\n\n" + body
 	}
+	// Full addresses, so Pandoc can fetch the pictures while kenkyu runs.
+	body = strings.ReplaceAll(body, "](/images/", "](http://"+r.Host+"/images/")
 	fmt.Fprint(w, body)
 }
 
