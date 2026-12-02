@@ -38,9 +38,7 @@
 
     <div class="sb-label">
       <a href="/write" hx-boost="false">Documents</a>
-      <form method="post" action="/write" hx-boost="false" class="inline">
-        <button type="submit" class="text-btn" title="Start a new document">New</button>
-      </form>
+      <a href="/write" hx-boost="false" class="text-btn" title="Start a new document or import a .docx">New</a>
     </div>
     <nav class="sb-nav sb-docs">
       {{range .Docs}}
