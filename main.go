@@ -44,7 +44,8 @@ Usage:
   kenkyu challenge [--db FILE] [-n 10] [-q QUERY] CLAIM     look in PubMed for evidence against a claim
                                                             (a claim number, or the claim's text); goes online
   kenkyu count    -q QUERY -k KEYWORD [-k KEYWORD...] [--include-title] [--max N]
-                  [--summary-out FILE] [--papers-out FILE]  share of PubMed abstracts that mention each
+                  [--fulltext | --fulltext-only | --methods-only]
+                  [--summary-out FILE] [--papers-out FILE]  share of PubMed papers that mention each
                                                             keyword; goes online
   kenkyu eval     [--db FILE] [-v] cases.tsv                top-3 hit rate for rewritten sentences
 
@@ -454,9 +455,16 @@ Keywords are case-insensitive and match whole words:
   'screen*'          * matches any word characters (screen, screens, screening)
   're:CRISPR|Cas9'   a Go regular expression (RE2: no lookarounds)
 
-Abstracts are searched (titles too with --include-title). Papers with no
-abstract are left out of the totals. With several keywords, two more rows
-count papers mentioning ANY and ALL of them.
+Abstracts are searched (titles too with --include-title). For open-access
+papers in PubMed Central, full text can be searched instead; it is read in
+memory and never saved:
+
+  --fulltext        full text where there is any, abstracts otherwise (mixed, so diluted)
+  --fulltext-only   only papers with full text, anywhere in it (introductions cite others' work)
+  --methods-only    only the Methods sections of full text (a hit means the paper used it)
+
+Papers with nothing to search are left out of the totals. With several
+keywords, two more rows count papers mentioning ANY and ALL of them.
 
 Options:
 `
@@ -468,7 +476,10 @@ func countCmd(args []string) error {
 	fs.Var(&kws, "keyword", "same as -k")
 	q := fs.String("q", "", "PubMed query")
 	fs.StringVar(q, "query", "", "same as -q")
-	title := fs.Bool("include-title", false, "search titles as well as abstracts")
+	title := fs.Bool("include-title", false, "search titles as well")
+	full := fs.Bool("fulltext", false, "search PMC open-access full text where available, abstracts otherwise")
+	fullOnly := fs.Bool("fulltext-only", false, "like --fulltext, but count only papers with full text")
+	methods := fs.Bool("methods-only", false, "search only Methods sections of full text")
 	max := fs.Int("max", pubmed.MaxSearch, "most papers to read (PubMed gives at most 10000)")
 	sumOut := fs.String("summary-out", "keyword_ratio_summary.csv", `summary CSV ("" for none)`)
 	papOut := fs.String("papers-out", "keyword_ratio_papers.csv", `per-paper CSV ("" for none)`)
@@ -490,7 +501,7 @@ func countCmd(args []string) error {
 	defer stop()
 	logf := func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }
 	r, err := count.Run(ctx, &pubmed.Client{Email: *email, APIKey: *key},
-		count.Options{Query: *q, Keywords: kws, IncludeTitle: *title, Max: *max}, logf)
+		count.Options{Query: *q, Keywords: kws, IncludeTitle: *title, FullText: *full, FullTextOnly: *fullOnly, MethodsOnly: *methods, Max: *max}, logf)
 	if err != nil {
 		return err
 	}

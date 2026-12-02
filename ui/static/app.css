@@ -391,3 +391,20 @@ button.tb-btn.findings:disabled { color: var(--pico-muted-color); cursor: defaul
 }
 [role=group] > input[type=file]:hover::file-selector-button { --pico-border-color: var(--pico-primary); --pico-color: var(--pico-primary); }
 [role=group] > input[type=file]:focus-visible { outline: 2px solid var(--pico-primary-focus); }
+
+/* ---------- Count ---------- */
+.count-form textarea { font-family: var(--pico-font-family-monospace, monospace); font-size: .9rem; }
+.count-modes label { display: block; margin: .45rem 0; line-height: 1.35; }
+.count-modes label small { display: block; margin: .1rem 0 0 1.95rem; line-height: 1.35; }
+.count-papers form { margin: .35rem 0 0; }
+.count-papers button { width: auto; margin: 0; padding: .2rem .8rem; font-size: .85rem; }
+.count-table td, .count-table th { padding: .35rem .6rem; }
+.count-table tr.current td { background: color-mix(in srgb, var(--pico-primary) 8%, transparent); }
+.count-table .bar-col { width: 40%; }
+.ratio-bar { display: block; height: .55rem; border-radius: .3rem; background: var(--pico-muted-border-color); overflow: hidden; }
+.ratio-bar span { display: block; height: 100%; background: var(--pico-primary); }
+.count-papers li { margin-bottom: .8rem; }
+.count-papers p { margin: 0; }
+.count-hits .kw { display: inline-block; padding: 0 .4rem; margin-right: .3rem; border-radius: .25rem;
+  background: color-mix(in srgb, var(--pico-primary) 14%, transparent); }
+.count-delete { display: block; margin-top: 2rem; }

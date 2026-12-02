@@ -27,7 +27,7 @@ func TestTally(t *testing.T) {
 	if len(kws) != 2 {
 		t.Fatalf("repeats and blanks should be dropped: %q", kws)
 	}
-	r := Tally(kws, res, arts, false)
+	r := Tally(kws, res, arts, nil, Options{})
 	if r.Searched != 3 || len(r.Papers) != 4 || r.Papers[2].Searched {
 		t.Fatalf("searched %d of %d", r.Searched, len(r.Papers))
 	}
@@ -41,9 +41,34 @@ func TestTally(t *testing.T) {
 	}
 
 	// Titles count when asked, which also brings in the paper with no abstract.
-	r = Tally(kws, res, arts, true)
+	r = Tally(kws, res, arts, nil, Options{IncludeTitle: true})
 	if r.Searched != 4 || r.Rows[0].Papers != 2 {
 		t.Errorf("with titles: searched %d, RNAi %d", r.Searched, r.Rows[0].Papers)
+	}
+}
+
+func TestTallyFullText(t *testing.T) {
+	kws, res, _ := Compile([]string{"RNAi", "Bloomington"})
+	papers := []pubmed.Article{
+		{PMID: "1", PMCID: "PMC1", Abstract: "Muscle degeneration."},
+		{PMID: "2", PMCID: "pmc2", Abstract: "RNAi knockdown."},
+		{PMID: "3", Abstract: "RNAi again, no PMC copy."},
+		{PMID: "4", PMCID: "PMC4", Abstract: "In PMC but withheld."},
+	}
+	full := map[string]string{"PMC1": "Stocks from Bloomington.", "PMC2": "We screened."}
+
+	r := Tally(kws, res, papers, full, Options{FullText: true})
+	if r.Searched != 4 || r.SourceLine() != "full text 2, abstract 2" || r.Rows[0].Papers != 2 || r.Rows[1].Papers != 1 {
+		t.Errorf("--fulltext: %s, rows %+v", r.SourceLine(), r.Rows)
+	}
+	r = Tally(kws, res, papers, full, Options{FullTextOnly: true})
+	if r.Searched != 2 || r.SourceLine() != "full text 2, no full text 2" || r.Rows[0].Ratio() != "1/2" {
+		t.Errorf("--fulltext-only: %s, rows %+v", r.SourceLine(), r.Rows)
+	}
+	// Methods only: the abstract is not searched, so paper 2's RNAi no longer counts.
+	r = Tally(kws, res, papers, full, Options{MethodsOnly: true})
+	if r.Searched != 2 || r.SourceLine() != "methods 2, no full text 2" || r.Rows[0].Papers != 0 || r.Rows[1].Papers != 1 {
+		t.Errorf("--methods-only: %s, rows %+v", r.SourceLine(), r.Rows)
 	}
 }
 
@@ -80,7 +105,7 @@ func TestRunAndOutputs(t *testing.T) {
 	if r.Found != 2 || r.Searched != 2 || len(r.Rows) != 1 || r.Rows[0].Ratio() != "1/2" || r.Rows[0].Percent != 50 {
 		t.Fatalf("result %+v", r)
 	}
-	if !strings.Contains(strings.Join(logged, "\n"), "read 2/2") {
+	if !strings.Contains(strings.Join(logged, "\n"), "records 2/2") {
 		t.Errorf("progress not logged: %q", logged)
 	}
 
@@ -91,10 +116,10 @@ func TestRunAndOutputs(t *testing.T) {
 	if sum.String() != "keyword,papers,total,ratio,percent\nRNAi,1,2,1/2,50.0\n" {
 		t.Errorf("summary CSV:\n%s", sum.String())
 	}
-	if !strings.HasPrefix(pap.String(), "pmid,year,title,journal,doi,searched,RNAi,abstract\n10,,A,,,yes,yes,\"RNAi, \"\"quoted\"\"\"\n11,") {
+	if !strings.HasPrefix(pap.String(), "pmid,pmcid,year,title,journal,doi,source,RNAi,abstract\n10,,,A,,,abstract,yes,\"RNAi, \"\"quoted\"\"\"\n11,") {
 		t.Errorf("papers CSV:\n%s", pap.String())
 	}
-	if !strings.Contains(rep.String(), "RNAi") || !strings.Contains(rep.String(), "50.0%") {
+	if !strings.Contains(rep.String(), "Text searched: abstract 2") || !strings.Contains(rep.String(), "50.0%") {
 		t.Errorf("report:\n%s", rep.String())
 	}
 

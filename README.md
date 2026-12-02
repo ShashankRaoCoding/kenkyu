@@ -58,7 +58,9 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three 
 
 ### Count keywords in PubMed
 
-`kenkyu count` measures what share of the papers for a PubMed query mention each keyword. It came from [kazu](https://github.com/ShashankRaoCoding/kazu) and keeps kazu's keyword rules and output, but reads only PubMed records: titles and abstracts, never full text, and nothing is cached.
+**Count keywords** (under **Tools** in the sidebar, or `kenkyu count`) measures what share of the papers for a PubMed query mention each keyword. It came from [kazu](https://github.com/ShashankRaoCoding/kazu) and keeps kazu's keyword rules, modes and output. Unlike kazu it keeps no cache: full text from PubMed Central is read in memory to be searched and never written to disk, so every run reads PubMed afresh.
+
+On the page, a count runs in the background with its progress shown, and can be stopped. Finished counts are kept in the library (the ratios and each paper's PubMed details, not abstracts or full text). Click a keyword to list the papers that mention it, add any of them to the library with one click, or download the CSVs.
 
 ```sh
 kenkyu count -q '(Drosophila AND "muscular dystrophy") NOT review' -k RNAi -k 'screen*' -k 're:CRISPR|Cas9'
@@ -73,7 +75,14 @@ For each keyword it prints the papers that mention it out of the papers searched
 | `'screen*'` | screen, screens, screening, screened |
 | `'re:CRISPR\|Cas9'` | a Go regular expression (RE2: no lookarounds or backreferences) |
 
-Abstracts are searched; `--include-title` adds titles. Papers with no abstract are left out of the total, and the report says how many. Abstracts undercount methods that papers only name in their Methods sections, so read a low share as "rarely mentioned in abstracts". PubMed returns at most 10,000 papers per query (`--max` to read fewer).
+What is searched:
+
+- **Abstracts** (default). These undercount methods that papers only name in their Methods sections.
+- **Full text where available** (`--fulltext`): open-access full text from PubMed Central, abstracts for the rest. Mixed, so the share is diluted.
+- **Full text only** (`--fulltext-only`): only papers with full text. A clean comparison, but it counts mentions anywhere, including introductions citing other work.
+- **Methods sections only** (`--methods-only`): a hit means the paper used it.
+
+`--include-title` adds titles. Papers with nothing to search are left out of the total, and the "Text searched" line says how many were searched each way. PubMed returns at most 10,000 papers per query (`--max` to read fewer).
 
 ### Seed from a finished document
 
@@ -125,8 +134,9 @@ Search is deterministic, so every result can be explained and reproduced.
 | `eval/` | Top-k hit rate and MRR |
 | `check/` | Argument checks for a cited sentence (Write page warnings) |
 | `challenge/` | Evidence against a claim: PubMed query, abstract reading and ranking |
-| `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search and PubMed records |
-| `count/` | Keyword shares in PubMed abstracts (from kazu) |
+| `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search, PubMed records and PMC full text (in memory) |
+| `count/` | Keyword shares in PubMed abstracts or PMC full text (from kazu) |
+| `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
 
 `store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 

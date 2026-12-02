@@ -21,6 +21,7 @@ import (
 	"github.com/ShashankRaoCoding/kenkyu/bib"
 	"github.com/ShashankRaoCoding/kenkyu/challenge"
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
+	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 	"github.com/ShashankRaoCoding/kenkyu/search"
 	"github.com/ShashankRaoCoding/kenkyu/server"
 	"github.com/ShashankRaoCoding/kenkyu/store"
@@ -38,6 +39,9 @@ type UI struct {
 	log    *log.Logger
 	res    *lookup.Resolver  // used only by "Add a paper" lookups
 	pubmed *challenge.Client // used only by "Evidence against"
+
+	countClient *pubmed.Client // used by the Count page
+	counts      countJobs
 }
 
 var funcs = template.FuncMap{
@@ -78,9 +82,14 @@ var funcs = template.FuncMap{
 		}
 		return strings.SplitN(first, ",", 2)[0]
 	},
-	"query":    url.QueryEscape,
-	"evidence": challenge.EvidenceHTML,
-	"join":     strings.Join,
+	"query":      url.QueryEscape,
+	"evidence":   challenge.EvidenceHTML,
+	"join":       strings.Join,
+	"countModes": func() any { return countModes },
+	"modeLabel":  modeLabel,
+	"bar": func(pct float64) template.CSS { // width of a ratio bar
+		return template.CSS(fmt.Sprintf("width: %.1f%%", pct))
+	},
 }
 
 // LinkGroup is the links of one type, for "grouped by link type" views.
@@ -106,12 +115,19 @@ func groupLinks(ls []store.Link) []LinkGroup {
 }
 
 func New(st *store.Store, logger *log.Logger) (*UI, error) {
-	u := &UI{st: st, pages: map[string]*template.Template{}, log: logger, res: &lookup.Resolver{}, pubmed: &challenge.Client{}}
+	u := &UI{st: st, pages: map[string]*template.Template{}, log: logger, res: &lookup.Resolver{}, pubmed: &challenge.Client{}, countClient: &pubmed.Client{}}
+	// No count can be running yet; any marked running were cut off when
+	// kenkyu last stopped.
+	if st != nil {
+		if err := st.StopRunningCounts(); err != nil {
+			return nil, err
+		}
+	}
 	base, err := template.New("").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/partials.html")
 	if err != nil {
 		return nil, err
 	}
-	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document", "challenge"} {
+	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document", "challenge", "count", "count_run"} {
 		t, err := template.Must(base.Clone()).ParseFS(templateFS, "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -162,6 +178,16 @@ func (u *UI) Routes(s *server.Server) {
 	s.Handle("GET /api/papers", u.papersJSON)
 	s.Handle("GET /api/switcher", u.switcherJSON)
 
+	s.Handle("GET /count", u.countPage)
+	s.Handle("POST /count", u.startCount)
+	s.Handle("GET /count/{id}", u.countRunPage)
+	s.Handle("GET /count/{id}/status", u.countStatus)
+	s.Handle("POST /count/{id}/stop", u.stopCount)
+	s.Handle("POST /count/{id}/delete", u.deleteCount)
+	s.Handle("POST /count/{id}/add", u.addCountPaper)
+	s.Handle("GET /count/{id}/summary.csv", u.countCSV)
+	s.Handle("GET /count/{id}/papers.csv", u.countCSV)
+
 	s.Handle("GET /import", u.importPage)
 	s.Handle("POST /import", u.importBib)
 }
@@ -190,6 +216,7 @@ var sections = map[string]struct{ Name, URL string }{
 	"claims": {"Claims", "/claims"},
 	"papers": {"Papers", "/papers"},
 	"import": {"Import", "/import"},
+	"count":  {"Count", "/count"},
 }
 
 func (u *UI) render(w http.ResponseWriter, r *http.Request, name, nav, title string, data any) {

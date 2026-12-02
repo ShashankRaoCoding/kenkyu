@@ -68,3 +68,22 @@ CREATE TABLE IF NOT EXISTS images (
     data       BLOB NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Keyword counts run from the Count page (kenkyu count in the browser).
+-- summary is JSON (totals and one ratio per keyword); papers is JSON (each
+-- paper's PubMed details and which keywords it mentions). Abstracts are
+-- not kept.
+CREATE TABLE IF NOT EXISTS count_runs (
+    id            INTEGER PRIMARY KEY,
+    query         TEXT NOT NULL,
+    keywords      TEXT NOT NULL,              -- JSON array
+    include_title INTEGER NOT NULL DEFAULT 0,
+    mode          TEXT NOT NULL DEFAULT 'abstract', -- abstract, fulltext, fulltext-only or methods-only
+    status        TEXT NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'done', 'failed', 'stopped')),
+    progress      TEXT NOT NULL DEFAULT '',
+    error         TEXT NOT NULL DEFAULT '',
+    summary       TEXT NOT NULL DEFAULT '',
+    papers        TEXT NOT NULL DEFAULT '',
+    created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+    finished_at   TEXT NOT NULL DEFAULT ''
+);

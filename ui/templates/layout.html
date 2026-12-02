@@ -56,6 +56,11 @@
       <a href="/import" {{if eq .Nav "import"}}aria-current="page"{{end}}>Import</a>
     </nav>
 
+    <div class="sb-label"><span>Tools</span></div>
+    <nav class="sb-nav">
+      <a href="/count" {{if eq .Nav "count"}}aria-current="page"{{end}}>Count keywords</a>
+    </nav>
+
     <div class="sb-foot">
       <button type="button" class="sb-theme" data-theme-toggle title="Switch between system, light and dark">Theme: system</button>
       <small>{{.Counts.Links}} links</small>

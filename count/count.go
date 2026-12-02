@@ -1,8 +1,9 @@
 // Package count measures what share of the papers for a PubMed query
-// mention each keyword, in their abstracts (and, if asked, titles). It is
-// kazu, brought into kenkyu: the same keyword rules and the same ratios,
-// reading only PubMed records. No full text is downloaded and nothing is
-// cached, so every run reads PubMed afresh.
+// mention each keyword: in their abstracts, or for open-access papers in
+// their full text or just their Methods sections from PubMed Central. It is
+// kazu, brought into kenkyu: the same keyword rules and the same ratios.
+// Full text is read in memory and never saved; nothing is cached, so every
+// run reads PubMed afresh.
 package count
 
 import (
@@ -21,14 +22,37 @@ import (
 type Options struct {
 	Query        string
 	Keywords     []string
-	IncludeTitle bool // search titles as well as abstracts
+	IncludeTitle bool // search titles as well
+	FullText     bool // search PMC full text where there is any, abstracts otherwise
+	FullTextOnly bool // count only papers with full text (implies FullText)
+	MethodsOnly  bool // search only Methods sections of full text (implies FullTextOnly)
 	Max          int  // most papers to read; 0 or more than pubmed.MaxSearch means pubmed.MaxSearch
 }
+
+// normalise applies the implications between the full-text options.
+func (o *Options) normalise() {
+	if o.MethodsOnly {
+		o.FullTextOnly = true
+	}
+	if o.FullTextOnly {
+		o.FullText = true
+	}
+}
+
+// Where a paper's searched text came from.
+const (
+	SourceAbstract = "abstract"
+	SourceFullText = "full text"
+	SourceMethods  = "methods"
+	SourceNoText   = "no text"      // no abstract (and no title asked for)
+	SourceExcluded = "no full text" // left out by FullTextOnly or MethodsOnly
+)
 
 // Paper is one paper and which keywords it mentions.
 type Paper struct {
 	pubmed.Article
-	Searched bool   // false: no abstract (or title) to search, so left out of the totals
+	Source   string // one of the Source constants
+	Searched bool   // false: nothing to search, so left out of the totals
 	Hits     []bool // one per keyword
 }
 
@@ -51,7 +75,8 @@ type Result struct {
 	Found    int // PubMed's total for the query
 	Papers   []Paper
 	Searched int
-	Rows     []Row // one per keyword, then ANY and ALL when there are several
+	Sources  map[string]int // papers by Source
+	Rows     []Row          // one per keyword, then ANY and ALL when there are several
 }
 
 // Compile checks and compiles keywords, dropping repeats.
@@ -84,6 +109,7 @@ func Run(ctx context.Context, c *pubmed.Client, o Options, log func(format strin
 	if log == nil {
 		log = func(string, ...any) {}
 	}
+	o.normalise()
 	if strings.TrimSpace(o.Query) == "" {
 		return Result{}, fmt.Errorf("give a PubMed query")
 	}
@@ -105,25 +131,64 @@ func Run(ctx context.Context, c *pubmed.Client, o Options, log func(format strin
 	} else {
 		log("%d papers match", found)
 	}
-	arts, err := c.Fetch(ctx, ids, func(done, total int) { log("  read %d/%d", done, total) })
+	arts, err := c.Fetch(ctx, ids, func(done, total int) { log("  records %d/%d", done, total) })
 	if err != nil {
 		return Result{}, err
 	}
-	r := Tally(kws, res, arts, o.IncludeTitle)
+	var full map[string]string
+	if o.FullText {
+		var pmc []string
+		for _, a := range arts {
+			if a.PMCID != "" {
+				pmc = append(pmc, a.PMCID)
+			}
+		}
+		log("%d of %d papers are in PMC; reading their full text (kept in memory only)", len(pmc), len(arts))
+		full, err = c.FullText(ctx, pmc, o.MethodsOnly,
+			func(done, total int) { log("  full text %d/%d", done, total) },
+			func(err error) { log("  %v; those papers use their abstracts", err) })
+		if err != nil {
+			return Result{}, err
+		}
+	}
+	r := Tally(kws, res, arts, full, o)
 	r.Query, r.Found = o.Query, found
 	return r, nil
 }
 
-// Tally matches the keywords against each paper and sums up. Papers with
-// no text to search are kept in Papers but left out of the totals.
-func Tally(keywords []string, res []*regexp.Regexp, arts []pubmed.Article, includeTitle bool) Result {
-	r := Result{Keywords: keywords}
+// Tally matches the keywords against each paper and sums up. full holds
+// PMC text by PMCID; with o.FullText a paper's full text is searched with
+// its abstract, or alone with o.MethodsOnly. Papers with no text to search
+// are kept in Papers but left out of the totals.
+func Tally(keywords []string, res []*regexp.Regexp, arts []pubmed.Article, full map[string]string, o Options) Result {
+	o.normalise()
+	r := Result{Keywords: keywords, Sources: map[string]int{}}
 	for _, a := range arts {
-		text := a.Abstract
-		if includeTitle {
-			text = strings.TrimSpace(a.Title + " " + text)
+		title := ""
+		if o.IncludeTitle {
+			title = " " + a.Title
 		}
-		p := Paper{Article: a, Searched: strings.TrimSpace(text) != "", Hits: make([]bool, len(res))}
+		p := Paper{Article: a, Hits: make([]bool, len(res))}
+		var text string
+		ft := ""
+		if o.FullText && a.PMCID != "" {
+			ft = full[strings.ToUpper(a.PMCID)]
+		}
+		switch {
+		case ft != "" && o.MethodsOnly:
+			p.Source, text = SourceMethods, ft+title
+		case ft != "":
+			p.Source, text = SourceFullText, a.Abstract+" "+ft+title
+		case o.FullTextOnly:
+			p.Source = SourceExcluded
+		default:
+			p.Source, text = SourceAbstract, a.Abstract+title
+		}
+		p.Searched = strings.TrimSpace(text) != ""
+		if !p.Searched && p.Source != SourceExcluded {
+			p.Source = SourceNoText
+		}
+		r.Sources[p.Source]++
 		if p.Searched {
 			r.Searched++
 			for i, re := range res {
@@ -187,12 +252,13 @@ func WriteSummary(w io.Writer, r Result) error {
 }
 
 // WritePapers writes one row per paper with a yes/no column per keyword.
-// Papers with nothing to search say so in the "searched" column.
+// The "source" column says what was searched; papers whose source is "no
+// text" or "no full text" were left out of the totals.
 func WritePapers(w io.Writer, r Result) error {
 	cw := csv.NewWriter(w)
-	cw.Write(append(append([]string{"pmid", "year", "title", "journal", "doi", "searched"}, r.Keywords...), "abstract"))
+	cw.Write(append(append([]string{"pmid", "pmcid", "year", "title", "journal", "doi", "source"}, r.Keywords...), "abstract"))
 	for _, p := range r.Papers {
-		rec := []string{p.PMID, p.Year, p.Title, p.Journal, p.DOI, yesNo(p.Searched)}
+		rec := []string{p.PMID, p.PMCID, p.Year, p.Title, p.Journal, p.DOI, p.Source}
 		for _, h := range p.Hits {
 			rec = append(rec, yesNo(h))
 		}
@@ -211,8 +277,8 @@ func yesNo(b bool) string {
 
 // Report prints the table: ratio, percentage and a bar per keyword.
 func Report(w io.Writer, r Result) {
-	fmt.Fprintf(w, "\nRead %d papers; %d searched, %d had no abstract to search\n\n",
-		len(r.Papers), r.Searched, len(r.Papers)-r.Searched)
+	fmt.Fprintf(w, "\nRead %d papers; %d searched, %d left out\n", len(r.Papers), r.Searched, len(r.Papers)-r.Searched)
+	fmt.Fprintf(w, "Text searched: %s\n\n", r.SourceLine())
 	width := len("Keyword")
 	for _, row := range r.Rows {
 		width = max(width, len(row.Keyword))
@@ -223,4 +289,15 @@ func Report(w io.Writer, r Result) {
 		bar := strings.Repeat("█", int(math.Round(row.Percent/5)))
 		fmt.Fprintf(w, "%-*s %12s %6.1f%%  %s\n", width, row.Keyword, row.Ratio(), row.Percent, bar)
 	}
+}
+
+// SourceLine is "abstract 80, full text 30, no text 2", in a fixed order.
+func (r Result) SourceLine() string {
+	var parts []string
+	for _, s := range []string{SourceFullText, SourceMethods, SourceAbstract, SourceExcluded, SourceNoText} {
+		if n := r.Sources[s]; n > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d", s, n))
+		}
+	}
+	return strings.Join(parts, ", ")
 }
