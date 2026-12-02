@@ -4,7 +4,8 @@ A local, LLM-free claim library: annotate papers with the claims they support, t
 
 **Write the sentence, find the citation.**
 
-Mendeley manages citations in the text but organises *papers*. kenkyu organises *claims*: the things papers let you say. One claim can rest on five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. Mendeley stays in charge of reference formatting. kenkyu handles the thinking in between.
+Unlike traditional citation managers that organise *papers*. kenkyu organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
+
 
 ## Build
 
