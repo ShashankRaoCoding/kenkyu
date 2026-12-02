@@ -1,0 +1,61 @@
+-- kenkyu library schema. Claims and papers are many-to-many; every link has a type.
+
+CREATE TABLE IF NOT EXISTS papers (
+    id       INTEGER PRIMARY KEY,
+    citekey  TEXT NOT NULL UNIQUE,
+    doi      TEXT NOT NULL DEFAULT '',
+    title    TEXT NOT NULL DEFAULT '',
+    authors  TEXT NOT NULL DEFAULT '',
+    year     TEXT NOT NULL DEFAULT '',
+    venue    TEXT NOT NULL DEFAULT '',
+    added_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS papers_doi ON papers(doi) WHERE doi <> '';
+
+CREATE TABLE IF NOT EXISTS claims (
+    id         INTEGER PRIMARY KEY,
+    text       TEXT NOT NULL,
+    tags       TEXT NOT NULL DEFAULT '',   -- comma separated
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS links (
+    id       INTEGER PRIMARY KEY,
+    claim_id INTEGER NOT NULL REFERENCES claims(id) ON DELETE CASCADE,
+    paper_id INTEGER NOT NULL REFERENCES papers(id) ON DELETE CASCADE,
+    type     TEXT NOT NULL CHECK (type IN ('supports', 'partially supports', 'contradicts')),
+    page     TEXT NOT NULL DEFAULT '',
+    quote    TEXT NOT NULL DEFAULT '',
+    UNIQUE (claim_id, paper_id)
+);
+CREATE INDEX IF NOT EXISTS links_paper ON links(paper_id);
+
+-- Full-text index over claim text, tags and notes (external content table).
+-- Porter stemming lets "regulate" in a draft match "regulates" in a claim.
+CREATE VIRTUAL TABLE IF NOT EXISTS claims_fts USING fts5(
+    text, tags, note,
+    content = 'claims', content_rowid = 'id',
+    tokenize = 'porter unicode61'
+);
+
+CREATE TRIGGER IF NOT EXISTS claims_ai AFTER INSERT ON claims BEGIN
+    INSERT INTO claims_fts(rowid, text, tags, note) VALUES (new.id, new.text, new.tags, new.note);
+END;
+CREATE TRIGGER IF NOT EXISTS claims_ad AFTER DELETE ON claims BEGIN
+    INSERT INTO claims_fts(claims_fts, rowid, text, tags, note) VALUES ('delete', old.id, old.text, old.tags, old.note);
+END;
+CREATE TRIGGER IF NOT EXISTS claims_au AFTER UPDATE ON claims BEGIN
+    INSERT INTO claims_fts(claims_fts, rowid, text, tags, note) VALUES ('delete', old.id, old.text, old.tags, old.note);
+    INSERT INTO claims_fts(rowid, text, tags, note) VALUES (new.id, new.text, new.tags, new.note);
+END;
+
+-- Drafts written on the Write page: Markdown with Pandoc-style citations, [@Smith2020].
+CREATE TABLE IF NOT EXISTS documents (
+    id         INTEGER PRIMARY KEY,
+    title      TEXT NOT NULL DEFAULT '',
+    body       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

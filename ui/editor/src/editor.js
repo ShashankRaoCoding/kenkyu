@@ -1,0 +1,445 @@
+// kenkyu's Write page editor: Markdown that styles itself as you type
+// (headings, bold, italics, quotes, code), with Pandoc-style citations,
+// [@Smith2020; @Doe2019], drawn as "(Smith et al., 2020; Doe, 2019)".
+// Markup is shown again wherever the cursor touches it, so it stays plain
+// text you can edit. Build with `npm run build`; see package.json.
+
+import { EditorState, StateEffect } from "@codemirror/state";
+import {
+  EditorView, Decoration, ViewPlugin, WidgetType, keymap, drawSelection,
+  highlightActiveLine, placeholder as placeholderExt,
+} from "@codemirror/view";
+import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
+import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
+import { syntaxTree, syntaxHighlighting, HighlightStyle } from "@codemirror/language";
+import { autocompletion, closeBrackets, startCompletion } from "@codemirror/autocomplete";
+import { tags as t } from "@lezer/highlight";
+
+// ---------- citations ----------
+
+// One citation group: [@a] or [@a; @b, p. 4]. Keys are Pandoc-style.
+const CITE_GROUP = /\[([ \t]*@[\w:.#$%&\-+?<>~/]+[^\]\n]*)\]/g;
+const CITE_KEY = /@([\w:.#$%&\-+?<>~/]*[\w#$%&+?<>~/])/g;
+
+export function keysIn(group) {
+  return [...group.matchAll(CITE_KEY)].map((m) => m[1]);
+}
+
+// Every cited key in the document, in order of first appearance.
+// Citations inside code (fenced blocks or `spans`) do not count.
+export function citedKeys(text) {
+  const seen = new Set();
+  const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?(^\1[^\n]*$|(?![\s\S]))/gm, "").replace(/(`+)[^`]*?\1/g, "");
+  for (const m of prose.matchAll(CITE_GROUP)) for (const k of keysIn(m[1])) seen.add(k);
+  return [...seen];
+}
+
+// "Smith, J.; Doe, A." -> ["Smith", "Doe"]
+function families(authors) {
+  return (authors || "").split(";").map((a) => a.split(",")[0].trim()).filter(Boolean);
+}
+
+// Author–date label without brackets: "Smith et al., 2020".
+export function citeLabel(p) {
+  const f = families(p.authors);
+  const who = f.length === 0 ? (p.title ? p.title.split(/\s+/).slice(0, 3).join(" ") + "…" : p.key)
+    : f.length === 1 ? f[0]
+    : f.length === 2 ? `${f[0]} and ${f[1]}`
+    : `${f[0]} et al.`;
+  return `${who}, ${p.year || "n.d."}`;
+}
+
+class CiteWidget extends WidgetType {
+  constructor(keys, papers) {
+    super();
+    this.keys = keys;
+    this.labels = keys.map((k) => (papers.has(k) ? citeLabel(papers.get(k)) : null));
+  }
+  eq(o) {
+    return o.keys.join() === this.keys.join() && o.labels.join("|") === this.labels.join("|");
+  }
+  toDOM() {
+    const span = document.createElement("span");
+    span.className = "cm-cite";
+    span.append("(");
+    this.keys.forEach((k, i) => {
+      if (i) span.append("; ");
+      const s = document.createElement("span");
+      s.className = "cm-cite-key" + (this.labels[i] ? "" : " cm-cite-missing");
+      s.dataset.key = k;
+      s.textContent = this.labels[i] || "@" + k + "?";
+      s.title = this.labels[i] ? "Go to the reference" : "Not in the library";
+      span.append(s);
+    });
+    span.append(")");
+    return span;
+  }
+  ignoreEvent() { return false; }
+}
+
+// ---------- live preview ----------
+
+const refresh = StateEffect.define();
+
+// Inline marks hidden when the cursor is elsewhere.
+const HIDE = new Set(["EmphasisMark", "StrikethroughMark", "LinkMark", "URL"]);
+const hide = Decoration.replace({});
+
+function touches(sel, from, to) {
+  return sel.ranges.some((r) => r.from <= to && r.to >= from);
+}
+
+function buildDecorations(view, papers) {
+  const { state } = view;
+  // Markup shows only where the cursor is, and only while editing.
+  const sel = view.hasFocus ? state.selection : { ranges: [] };
+  const out = [];
+  const lineClass = (pos, cls) => out.push(Decoration.line({ class: cls }).range(state.doc.lineAt(pos).from));
+
+  for (const { from, to } of view.visibleRanges) {
+    const code = []; // code spans and blocks: no citations there
+    syntaxTree(state).iterate({
+      from, to,
+      enter: (node) => {
+        const name = node.name;
+        // [@key] parses as a shortcut link; it is drawn as a citation below.
+        if (name === "Link" && state.doc.sliceString(node.from, node.from + 2) === "[@") return false;
+        const h = /^(ATX|Setext)Heading(\d)$/.exec(name);
+        if (h) lineClass(node.from, "cm-h cm-h" + h[2]);
+        if (name === "Blockquote") {
+          for (let p = node.from; p <= node.to;) {
+            const line = state.doc.lineAt(p);
+            lineClass(line.from, "cm-quote");
+            p = line.to + 1;
+          }
+        }
+        if (name === "FencedCode" || name === "CodeBlock") {
+          code.push([node.from, node.to]);
+          for (let p = node.from; p <= node.to;) {
+            const line = state.doc.lineAt(p);
+            lineClass(line.from, "cm-codeblock");
+            p = line.to + 1;
+          }
+          return false;
+        }
+        if (name === "InlineCode") {
+          code.push([node.from, node.to]);
+          if (!touches(sel, node.from, node.to)) {
+            const n = node.node;
+            for (let c = n.firstChild; c; c = c.nextSibling) if (c.name === "CodeMark") out.push(hide.range(c.from, c.to));
+          }
+          return false;
+        }
+        if (name === "HorizontalRule") {
+          lineClass(node.from, "cm-hr");
+          if (!touches(sel, node.from, node.to)) out.push(hide.range(node.from, node.to));
+        }
+        if (name === "HeaderMark") {
+          const line = state.doc.lineAt(node.from);
+          if (!touches(sel, line.from, line.to)) {
+            const end = state.doc.sliceString(node.to, node.to + 1) === " " ? node.to + 1 : node.to;
+            if (node.from === line.from) out.push(hide.range(node.from, end));
+          }
+        }
+        if (name === "QuoteMark") {
+          const line = state.doc.lineAt(node.from);
+          if (!touches(sel, line.from, line.to)) {
+            const end = state.doc.sliceString(node.to, node.to + 1) === " " ? node.to + 1 : node.to;
+            out.push(hide.range(node.from, end));
+          }
+        }
+        if (HIDE.has(name)) {
+          const parent = node.node.parent;
+          const ok = parent && (name === "EmphasisMark" || name === "StrikethroughMark" || parent.name === "Link");
+          if (ok && !touches(sel, parent.from, parent.to)) out.push(hide.range(node.from, node.to));
+        }
+      },
+    });
+
+    // Citations, outside code.
+    const text = state.doc.sliceString(from, to);
+    for (const m of text.matchAll(CITE_GROUP)) {
+      const a = from + m.index, b = a + m[0].length;
+      if (code.some(([cf, ct]) => a < ct && b > cf)) continue;
+      const keys = keysIn(m[1]);
+      if (!keys.length) continue;
+      if (touches(sel, a, b)) {
+        out.push(Decoration.mark({ class: "cm-cite-source" }).range(a, b));
+      } else {
+        out.push(Decoration.replace({ widget: new CiteWidget(keys, papers) }).range(a, b));
+      }
+    }
+  }
+  return Decoration.set(out, true);
+}
+
+function livePreview(papers) {
+  return ViewPlugin.fromClass(
+    class {
+      constructor(view) { this.decorations = buildDecorations(view, papers); }
+      update(u) {
+        if (u.docChanged || u.selectionSet || u.viewportChanged || u.focusChanged ||
+            u.transactions.some((tr) => tr.effects.some((e) => e.is(refresh)))) {
+          this.decorations = buildDecorations(u.view, papers);
+        }
+      }
+    },
+    { decorations: (v) => v.decorations },
+  );
+}
+
+// ---------- look ----------
+
+const highlight = HighlightStyle.define([
+  { tag: t.strong, fontWeight: "700" },
+  { tag: t.emphasis, fontStyle: "italic" },
+  { tag: t.strikethrough, textDecoration: "line-through" },
+  { tag: t.monospace, fontFamily: "var(--pico-font-family-monospace, monospace)", fontSize: ".9em" },
+  { tag: t.link, color: "var(--pico-primary)" },
+  { tag: t.url, color: "var(--pico-muted-color)" },
+  { tag: [t.processingInstruction, t.contentSeparator], color: "var(--pico-muted-color)" },
+  { tag: t.heading, fontWeight: "600" },
+  { tag: t.quote, color: "var(--pico-muted-color)" },
+]);
+
+const theme = EditorView.theme({
+  "&": { fontSize: "1.12rem", background: "transparent" },
+  "&.cm-focused": { outline: "none" },
+  ".cm-scroller": { fontFamily: "var(--k-serif, Georgia, serif)", lineHeight: "1.75", overflow: "visible" },
+  ".cm-content": { padding: "1rem 0", caretColor: "var(--pico-color)" },
+  ".cm-line": { padding: "0 .25rem" },
+  ".cm-activeLine": { background: "transparent" },
+  ".cm-h": { fontWeight: "600", lineHeight: "1.3", paddingTop: ".6em" },
+  ".cm-h1": { fontSize: "1.9em" },
+  ".cm-h2": { fontSize: "1.5em" },
+  ".cm-h3": { fontSize: "1.25em" },
+  ".cm-h4, .cm-h5, .cm-h6": { fontSize: "1.1em" },
+  ".cm-hr": { position: "relative" },
+  ".cm-hr::after": {
+    content: '""', position: "absolute", left: ".25rem", right: ".25rem", top: "50%",
+    borderTop: "1px solid var(--pico-muted-border-color)", pointerEvents: "none",
+  },
+  ".cm-quote": { borderLeft: "3px solid var(--pico-muted-border-color)", paddingLeft: ".9rem", color: "var(--pico-muted-color)" },
+  ".cm-codeblock": { fontFamily: "var(--pico-font-family-monospace, monospace)", fontSize: ".9em", background: "var(--pico-code-background-color)" },
+  ".cm-cite": { color: "var(--pico-primary)" },
+  ".cm-cite-key": { cursor: "pointer", borderBottom: "1px dotted currentColor" },
+  ".cm-cite-key:hover": { borderBottomStyle: "solid" },
+  ".cm-cite-missing": { color: "var(--k-contradicts, #b23a3a)" },
+  ".cm-cite-source": { color: "var(--pico-primary)", fontFamily: "var(--pico-font-family-monospace, monospace)", fontSize: ".9em" },
+  ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--pico-color)" },
+  ".cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection": {
+    background: "color-mix(in srgb, var(--pico-primary) 28%, transparent) !important",
+  },
+  ".cm-tooltip": {
+    background: "var(--pico-background-color)", color: "var(--pico-color)",
+    border: "1px solid var(--pico-muted-border-color)", borderRadius: ".45rem",
+    boxShadow: "0 .5rem 1.5rem rgba(0,0,0,.18)", overflow: "hidden",
+  },
+  ".cm-tooltip-autocomplete": { fontFamily: "var(--pico-font-family)", fontSize: ".9rem" },
+  ".cm-tooltip-autocomplete > ul": { maxHeight: "18rem" },
+  ".cm-tooltip-autocomplete > ul > li": { padding: ".3rem .7rem !important", lineHeight: "1.4" },
+  ".cm-tooltip-autocomplete > ul > li[aria-selected]": {
+    background: "color-mix(in srgb, var(--pico-color) 12%, transparent)", color: "var(--pico-color)",
+  },
+  ".cm-completionInfo": { padding: ".4rem .7rem", maxWidth: "22rem" },
+  ".cm-placeholder": { color: "var(--pico-muted-color)" },
+  ".cm-completionDetail": { marginLeft: ".75em", color: "var(--pico-muted-color)", fontStyle: "normal" },
+});
+
+// ---------- citekey completion: type [@ ----------
+
+function citeCompletion(papers) {
+  return (ctx) => {
+    const m = ctx.matchBefore(/@[\w:.#$%&\-+?<>~/]*/);
+    if (!m) return null;
+    const line = ctx.state.doc.lineAt(m.from);
+    const before = line.text.slice(0, m.from - line.from);
+    if (!/\[[^\]]*$/.test(before)) return null; // only inside [ ... ]
+    return {
+      from: m.from + 1,
+      options: [...papers.values()].map((p) => ({
+        label: p.key, detail: citeLabel(p), info: p.title, type: "text",
+      })),
+      validFor: /^[\w:.#$%&\-+?<>~/]*$/,
+    };
+  };
+}
+
+// ---------- slash commands: type / ----------
+
+// Block prefixes a line can carry; a command replaces whichever is there.
+const LINE_PREFIX = /^(\s*)(#{1,6}\s+|>\s?|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+)?/;
+
+const SLASH = [
+  { label: "Heading 1", detail: "#", prefix: "# " },
+  { label: "Heading 2", detail: "##", prefix: "## " },
+  { label: "Heading 3", detail: "###", prefix: "### " },
+  { label: "Text", detail: "plain paragraph", prefix: "" },
+  { label: "Bulleted list", detail: "-", prefix: "- " },
+  { label: "Numbered list", detail: "1.", prefix: "1. " },
+  { label: "To-do", detail: "- [ ]", prefix: "- [ ] " },
+  { label: "Quote", detail: ">", prefix: "> " },
+  { label: "Citation", detail: "[@citekey]", cite: true },
+  { label: "Code block", detail: "```", block: "```\n", after: "\n```", },
+  { label: "Divider", detail: "---", block: "---\n", after: "" },
+];
+
+function applySlash(cmd) {
+  return (view, _c, from, to) => {
+    // from..to is the word after the slash; remove the slash too.
+    const start = from - 1;
+    const line = view.state.doc.lineAt(start);
+    if (cmd.cite) {
+      view.dispatch({ changes: { from: start, to, insert: "[@]" }, selection: { anchor: start + 2 } });
+      startCompletion(view);
+      return;
+    }
+    const rest = line.text.slice(0, start - line.from) + line.text.slice(to - line.from);
+    if (cmd.prefix !== undefined) {
+      const m = LINE_PREFIX.exec(rest);
+      const body = rest.slice(m[0].length);
+      const text = m[1] + cmd.prefix + body;
+      // Keep the cursor where the slash was, shifted by the prefix change.
+      const at = start - line.from, head = m[1].length + cmd.prefix.length;
+      const caret = line.from + (at >= m[0].length ? at - m[0].length + head : head);
+      view.dispatch({ changes: { from: line.from, to: line.to, insert: text }, selection: { anchor: caret } });
+      return;
+    }
+    // Blocks: on an empty line (or one holding only a "> " or "- " marker)
+    // replace it, otherwise start below it.
+    if (!rest.slice(LINE_PREFIX.exec(rest)[0].length).trim()) {
+      const text = cmd.block + cmd.after;
+      view.dispatch({ changes: { from: line.from, to: line.to, insert: text }, selection: { anchor: line.from + cmd.block.length } });
+    } else {
+      const text = "\n\n" + cmd.block + cmd.after;
+      view.dispatch({
+        changes: [{ from: start, to }, { from: line.to, insert: text }],
+        selection: { anchor: line.to - (to - start) + 2 + cmd.block.length },
+      });
+    }
+  };
+}
+
+function slashCompletion(ctx) {
+  const m = ctx.matchBefore(/\/[\w-]*/);
+  if (!m) return null;
+  const before = m.from > 0 ? ctx.state.sliceDoc(m.from - 1, m.from) : "";
+  if (before && !/\s/.test(before)) return null; // not in "and/or" or URLs
+  return {
+    from: m.from + 1,
+    // boost keeps the menu in this order rather than alphabetical.
+    options: SLASH.map((c, i) => ({ label: c.label, detail: c.detail, apply: applySlash(c), type: "keyword", boost: 50 - i })),
+    validFor: /^[\w-]*$/,
+  };
+}
+
+// ---------- the sentence being written ----------
+
+// The sentence that ends at the cursor (or the one the cursor is in),
+// without citations or Markdown marks, for the suggestions panel.
+export function sentenceAt(state) {
+  const head = state.selection.main.head;
+  const line = state.doc.lineAt(head);
+  const before = line.text.slice(0, head - line.from);
+  const after = line.text.slice(head - line.from).match(/^[^.!?]*[.!?]?/)[0];
+  const parts = (before.replace(/\s+$/, "") + after).split(/(?<=[.!?])\s+(?=[A-Z0-9"'(\[])/);
+  // The part the cursor sits in: the last one that starts before it.
+  let s = parts[parts.length - 1];
+  if (!s.trim() && parts.length > 1) s = parts[parts.length - 2];
+  return s.replace(CITE_GROUP, " ").replace(/[#*_`>~]+/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// ---------- mount ----------
+
+export function mount(parent, opts) {
+  const papers = opts.papers; // Map: citekey -> {key, id, authors, year, title, venue, doi}
+  let timer = null, lastSentence = "";
+
+  const fireSentence = (state, force) => {
+    const s = sentenceAt(state);
+    if (s.length < 12 || (!force && s === lastSentence)) return;
+    lastSentence = s;
+    opts.onSentence && opts.onSentence(s);
+  };
+
+  const view = new EditorView({
+    parent,
+    state: EditorState.create({
+      doc: opts.doc || "",
+      extensions: [
+        history(),
+        drawSelection(),
+        highlightActiveLine(),
+        closeBrackets(),
+        EditorView.lineWrapping,
+        markdown({ base: markdownLanguage }),
+        syntaxHighlighting(highlight),
+        livePreview(papers),
+        autocompletion({ override: [citeCompletion(papers), slashCompletion], icons: false }),
+        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        placeholderExt(opts.placeholder || ""),
+        theme,
+        EditorView.domEventHandlers({
+          mousedown(ev) {
+            const k = ev.target.closest && ev.target.closest(".cm-cite-key");
+            if (!k) return false;
+            ev.preventDefault();
+            opts.onCiteClick && opts.onCiteClick(k.dataset.key);
+            return true;
+          },
+        }),
+        EditorView.updateListener.of((u) => {
+          if (!u.docChanged) return;
+          opts.onChange && opts.onChange(u.state.doc.toString());
+          clearTimeout(timer);
+          // Right away when a sentence ends, otherwise after a pause.
+          let ended = false;
+          u.changes.iterChanges((_a, _b, _c, _d, ins) => { if (/[.!?]\s*$/.test(ins.toString())) ended = true; });
+          if (ended) fireSentence(u.state, false);
+          else timer = setTimeout(() => fireSentence(view.state, false), 900);
+        }),
+      ],
+    }),
+  });
+
+  return {
+    view,
+    // Cite key at the cursor. Just after a sentence's full stop, the
+    // citation goes before it; next to an existing citation, it joins it.
+    insertCite(key) {
+      const { state } = view;
+      const head = state.selection.main.head;
+      const line = state.doc.lineAt(head);
+      let pos = head;
+      const before = line.text.slice(0, head - line.from);
+      const trail = /([.!?])(\s*)$/.exec(before);
+      if (trail) pos = head - trail[0].length;
+      // Joining an existing group that ends right here?
+      const upto = state.doc.sliceString(line.from, pos).replace(/\s+$/, "");
+      const g = /\[(\s*@[^\]\n]*)\]$/.exec(upto);
+      if (g && keysIn(g[1]).length) {
+        if (keysIn(g[1]).includes(key)) return;
+        const close = line.from + upto.length - 1;
+        view.dispatch({ changes: { from: close, insert: "; @" + key } });
+      } else {
+        const sp = pos > line.from && !/\s/.test(state.doc.sliceString(pos - 1, pos)) ? " " : "";
+        const ins = sp + "[@" + key + "]";
+        const moveTo = trail ? head + ins.length : pos + ins.length;
+        view.dispatch({ changes: { from: pos, insert: ins }, selection: { anchor: moveTo } });
+      }
+      view.focus();
+    },
+    // Put the cursor at pos and scroll it into view.
+    goTo(pos) {
+      view.dispatch({ selection: { anchor: pos }, scrollIntoView: true });
+      view.focus();
+    },
+    // Redraw citations after the paper list changes.
+    refresh() { view.dispatch({ effects: refresh.of(null) }); },
+    // Ask for suggestions for the sentence at the cursor, even if unchanged.
+    suggestNow() { fireSentence(view.state, true); },
+    text() { return view.state.doc.toString(); },
+  };
+}
+
+window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt };

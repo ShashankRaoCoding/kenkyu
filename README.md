@@ -1,0 +1,105 @@
+# kenkyu 研究
+
+A local, LLM-free claim library: annotate papers with the claims they support, then search those claims while writing.
+
+**Write the sentence, find the citation.**
+
+Mendeley manages citations in the text but organises *papers*. kenkyu organises *claims*: the things papers let you say. One claim can rest on five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. Mendeley stays in charge of reference formatting. kenkyu handles the thinking in between.
+
+## Build
+
+```sh
+go mod tidy          # first time: fetches modernc.org/sqlite (pure Go, no cgo)
+go build
+./kenkyu --open      # serves http://127.0.0.1:7313 and opens it
+```
+
+It's one binary. htmx and Pico CSS are embedded, so it runs offline. The only feature that goes online is adding a paper from a link, and only when you use it. The whole library is one SQLite file: `--db FILE`, else `$KENKYU_DB`, else `./kenkyu.db`.
+
+## Use
+
+1. **Import papers.** In Mendeley, export your library as BibTeX, then use **Import** in the UI or run `kenkyu import library.bib`. Importing again updates papers by citekey. A DOI that already exists under a different citekey is reported and left alone.
+   **Or add one paper from a link.** On **Papers** (or `/papers/new`), paste a DOI or a link and press **Add**. kenkyu fills in title, authors, year and journal so you can check them, then **Add paper, then a claim** takes you straight to writing claims. It understands:
+   - DOIs, typed or as doi.org links, and publisher pages with the DOI in the address (bioRxiv/medRxiv, Wiley, Springer, PLOS, Frontiers, Science, PNAS, Taylor & Francis, nature.com…)
+   - arXiv links and IDs, PubMed links and PMIDs, PMC links and PMCIDs, Europe PMC links
+   - any other article page that carries the standard `citation_*` meta tags (most journals). Some publishers block programs from reading their pages; paste the DOI instead.
+
+   Metadata comes from doi.org (Crossref, DataCite), or NCBI for PubMed and PMC. The citekey is made the way Mendeley Desktop makes them (`Smith2020`, then `Smith2020a`), so it often matches the key Mendeley will give the paper; you can change it before saving. A DOI that is already in the library is never added twice. From a terminal: `kenkyu add <link>…` (`--dry-run` to preview, `--key` to choose the citekey).
+
+   **Or add the paper you're reading.** On **Papers**, drag **+ kenkyu** to your bookmarks bar. On a paper's page, click it: kenkyu opens with the details filled in, ready to check and add, the way Mendeley's Web Importer does but with no browser extension. It reads the citation tags of the page you already have open, so it also works on journals that block programs and with your institution's login. If the page has no tags, kenkyu falls back to looking up its address.
+
+   If Mendeley later exports the same paper under a different citekey, `import` reports it as a DOI clash and leaves both as they are.
+2. **Add claims while reading.** On **Add claim**, pick a paper, write the claim in your own words, and set the link type, page, tags and an optional quote. As you type, similar claims already in the library appear. If one says the same thing, click **Link paper here** to add the paper to that claim instead of creating a duplicate.
+3. **Write in kenkyu.** **Write** holds your drafts: Markdown that styles itself as you type, like Obsidian (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
+   - Cite with Pandoc-style keys, `[@Smith2020]` or `[@Smith2020; @Doe2019]` (type `[@` for completion). They show as *(Smith et al., 2020; Doe, 2019)*; click one to jump to it in the reference list, and ↩ there to jump back.
+   - Finish a sentence and the claims that back it appear beside it. Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
+   - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
+   - Type `/` at the start of a line or after a space for Notion-style blocks: headings, lists, to-dos, quotes, code, a divider or a citation.
+4. **Search while writing.** Paste a draft sentence on **Search**. Results update as you type: ranked claims, the words that matched, and the papers behind each claim, grouped by link type. Click a citekey to copy it.
+5. **Getting around.** A sidebar, as in Notion or Obsidian, lists your documents and the library.
+   - **Ctrl/Cmd+K** opens the quick switcher: type to jump to any document, paper or claim, or to search claims, start a document or add a paper from a pasted DOI.
+   - **Ctrl/Cmd+\\** hides the sidebar; **Suggestions** in the Write page's top bar hides the suggestions panel. Both are remembered.
+   - The theme button at the bottom of the sidebar cycles system, light and dark.
+6. **Views.**
+   - A **paper** page shows every claim that paper bears on.
+   - A **claim** page shows every paper behind the claim, grouped by link type, and flags claims that rest on a single source.
+
+### Seed from a finished document
+
+```sh
+kenkyu import dissertation.bib
+kenkyu seed dissertation.docx --key answer-key.tsv     # add --dry-run to preview, -v to list every sentence
+```
+
+Every sentence that carries a citation becomes a claim (the sentence with its citation removed), linked as *supports* to the cited papers. `seed` reads:
+
+- Mendeley Desktop and Zotero citation fields (`ADDIN CSL_CITATION {…}`), matched by DOI, then title, then first author and year
+- Mendeley Cite content controls (`MENDELEY_CITATION_v3_…`)
+- plain typed author–year citations such as `(Smith et al., 2020; Doe, 2019a)` and `Smith et al. (2020)`, matched by first author and year
+
+Typed numeric citations (`[12]`) carry no paper information, so they are reported as unmatched. If an author and year match more than one paper, the citation is reported as ambiguous and not linked. Running `seed` twice reuses existing claims.
+
+### Evaluate search
+
+The headline metric is the **top-3 hit rate**: how often the cited paper appears among the papers linked to the first three results.
+
+1. `seed --key answer-key.tsv` writes one row per matched sentence: `claim_id, citekeys, original, rewrite`.
+2. Fill the `rewrite` column for about 30 rows, phrasing each sentence the way a fresh draft would.
+3. Run `kenkyu eval answer-key.tsv` (add `-v` for every case). It prints the misses and `top-1 / top-3 / top-10 / MRR`.
+4. Re-run after every search change to see which steps actually help.
+
+`kenkyu search "a draft sentence"` runs the same search from the terminal.
+
+## How search works
+
+Search is deterministic, so every result can be explained and reproduced.
+
+- The draft sentence has its in-text citations and stopwords removed. The remaining words are OR-ed into an SQLite FTS5 query (`search/`, pure functions).
+- FTS5 ranks claims by **BM25** over claim text, tags and notes, with weights 1 / 2 / 0.5. It uses Porter stemming, so `regulate` matches `regulates`.
+- Each result shows the matched words highlighted, the query terms and the score.
+
+## Layout
+
+| Directory | Contents |
+| --- | --- |
+| `store/` | Schema (`schema.sql`) and every query |
+| `search/` | Pure query building (sentence → terms → FTS5 MATCH) |
+| `ui/` | Handlers, templates, static assets (htmx, Pico classless) |
+| `ui/editor/` | Source of the Write page editor (CodeMirror 6); `npm install && npm run build` writes `ui/static/editor.js`, which is committed so building kenkyu needs only Go |
+| `server/` | HTTP server, grown from [kumo](https://github.com/ShashankRaoCoding/kumo) |
+| `bib/` | BibTeX parser and importer |
+| `lookup/` | Link → DOI/PMID/arXiv (pure), metadata from doi.org, NCBI or page meta tags |
+| `docx/` | Cited-sentence extraction from .docx |
+| `seed/` | .docx to claims and links, answer-key export |
+| `eval/` | Top-k hit rate and MRR |
+
+`store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
+
+## Roadmap
+
+1. **v0.2:** TF-IDF cosine similarity search; single-source claim report.
+2. **v0.3:** field synonym list (for example GRN = gene regulatory network), applied before ranking; tag browser.
+3. **v0.4:** draft checker: paste a whole section and flag sentences with no matching claim.
+4. **Later:** export claims to Obsidian notes.
+
+Open questions: nestable claims; keeping citekeys in sync when the Mendeley library changes; inserting citations into Word directly.
