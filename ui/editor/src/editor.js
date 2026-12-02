@@ -335,18 +335,28 @@ function slashCompletion(ctx) {
 
 // ---------- the sentence being written ----------
 
-// The sentence that ends at the cursor (or the one the cursor is in),
-// without citations or Markdown marks, for the suggestions panel.
+// Abbreviations whose full stop does not end a sentence: "Smith et al.
+// Found", "e.g. GRN inference", "Fig. 2", and initials such as "J. Smith".
+const ABBREV = String.raw`\b(?:et al|e\.g|i\.e|[Cc]f|[Vv]s|[Ff]igs?|[Ee]qs?|[Rr]efs?|[Tt]ab|[Ss]uppl|[Ss]ect?|[Cc]h|[Vv]ol|[Nn]o|pp?|ca|approx|resp|incl|Dr|Prof|Mr|Mrs|Ms|St|[A-Z])\.`;
+
+// A sentence ends at . ! or ? followed by space and something that can
+// start a sentence, unless the full stop belongs to an abbreviation.
+const SENTENCE_END = new RegExp(String.raw`(?<=[.!?])(?<!${ABBREV})\s+(?=[A-Z0-9"'(\[])`, "g");
+
+// The sentence the cursor is in, or the one it has just finished, without
+// citations or Markdown marks, for the suggestions panel.
 export function sentenceAt(state) {
   const head = state.selection.main.head;
   const line = state.doc.lineAt(head);
-  const before = line.text.slice(0, head - line.from);
-  const after = line.text.slice(head - line.from).match(/^[^.!?]*[.!?]?/)[0];
-  const parts = (before.replace(/\s+$/, "") + after).split(/(?<=[.!?])\s+(?=[A-Z0-9"'(\[])/);
-  // The part the cursor sits in: the last one that starts before it.
-  let s = parts[parts.length - 1];
-  if (!s.trim() && parts.length > 1) s = parts[parts.length - 2];
-  return s.replace(CITE_GROUP, " ").replace(/[#*_`>~]+/g, " ").replace(/\s+/g, " ").trim();
+  const at = head - line.from;
+  let start = 0, end = line.text.length;
+  for (const m of line.text.matchAll(SENTENCE_END)) {
+    const next = m.index + m[0].length; // where the following sentence starts
+    if (next <= at) start = next;
+    else { end = m.index; break; }
+  }
+  return line.text.slice(start, end)
+    .replace(CITE_GROUP, " ").replace(/[#*_`>~]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 // ---------- mount ----------
