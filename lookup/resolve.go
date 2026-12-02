@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 )
 
 // Resolver fetches metadata for a Ref. The zero value is ready to use; the
@@ -22,7 +24,7 @@ type Resolver struct {
 
 const (
 	defaultDOIBase   = "https://doi.org/"
-	defaultEUtilBase = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+	defaultEUtilBase = pubmed.DefaultBase
 	defaultUA        = "kenkyu (https://github.com/ShashankRaoCoding/kenkyu)"
 	maxBody          = 4 << 20
 )
@@ -120,8 +122,16 @@ func (r *Resolver) byDOI(ctx context.Context, doi string) (Meta, error) {
 }
 
 func (r *Resolver) byNCBI(ctx context.Context, db, id, label string) (Meta, error) {
-	u := or(r.EUtilBase, defaultEUtilBase) + "esummary.fcgi?retmode=json&db=" + db + "&id=" + url.QueryEscape(id)
-	b, _, err := r.get(ctx, u, "application/json", "NCBI")
+	base := or(r.EUtilBase, defaultEUtilBase)
+	nc := &pubmed.Client{Base: base}
+	if base == pubmed.DefaultBase {
+		// One rate limit for every NCBI call kenkyu makes.
+		if err := pubmed.Throttle(ctx, nc.Params(nil).Get("api_key") != ""); err != nil {
+			return Meta{}, err
+		}
+	}
+	q := nc.Params(url.Values{"retmode": {"json"}, "db": {db}, "id": {id}})
+	b, _, err := r.get(ctx, base+"esummary.fcgi?"+q.Encode(), "application/json", "NCBI")
 	if err != nil {
 		return Meta{}, err
 	}

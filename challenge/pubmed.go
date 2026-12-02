@@ -2,22 +2,17 @@ package challenge
 
 import (
 	"context"
-	"encoding/json"
-	"encoding/xml"
 	"fmt"
-	"html"
-	"io"
 	"net/http"
 	"net/url"
-	"regexp"
 	"strings"
-	"time"
 
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
+	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 )
 
-// Client asks PubMed. The zero value is ready to use; Base exists so tests
-// can point it at a local server.
+// Client asks PubMed through kenkyu's shared PubMed client. The zero value
+// is ready to use; Base exists so tests can point it at a local server.
 type Client struct {
 	HTTP      *http.Client
 	Base      string // default https://eutils.ncbi.nlm.nih.gov/entrez/eutils/
@@ -25,15 +20,16 @@ type Client struct {
 }
 
 const (
-	defaultBase = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
-	defaultUA   = "kenkyu (https://github.com/ShashankRaoCoding/kenkyu)"
-	maxBody     = 16 << 20
 	// Fetched is how many PubMed results are read and re-ranked.
 	Fetched = 30
 	// broadBelow: a strict search with fewer results than this is redone
 	// in broad mode.
 	broadBelow = 5
 )
+
+func (c *Client) pubmed() *pubmed.Client {
+	return &pubmed.Client{HTTP: c.HTTP, Base: c.Base, UserAgent: c.UserAgent}
+}
 
 // Report is the outcome of one challenge.
 type Report struct {
@@ -85,194 +81,40 @@ func (c *Client) Challenge(ctx context.Context, claim, query string) (Report, er
 	return rep, nil
 }
 
-func (c *Client) get(ctx context.Context, endpoint string, q url.Values) ([]byte, error) {
-	base := c.Base
-	if base == "" {
-		base = defaultBase
-	}
-	q.Set("tool", "kenkyu")
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+endpoint+"?"+q.Encode(), nil)
-	if err != nil {
-		return nil, err
-	}
-	ua := c.UserAgent
-	if ua == "" {
-		ua = defaultUA
-	}
-	req.Header.Set("User-Agent", ua)
-	hc := c.HTTP
-	if hc == nil {
-		hc = &http.Client{Timeout: 30 * time.Second}
-	}
-	resp, err := hc.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("could not reach PubMed: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("PubMed answered %d %s", resp.StatusCode, http.StatusText(resp.StatusCode))
-	}
-	return io.ReadAll(io.LimitReader(resp.Body, maxBody))
-}
-
 func (c *Client) search(ctx context.Context, term string) (int, []string, error) {
-	b, err := c.get(ctx, "esearch.fcgi", url.Values{
-		"db": {"pubmed"}, "retmode": {"json"}, "sort": {"relevance"},
-		"retmax": {fmt.Sprint(Fetched)}, "term": {term},
-	})
-	if err != nil {
-		return 0, nil, err
-	}
-	return ParseESearch(b)
+	return c.pubmed().Search(ctx, term, Fetched, "relevance")
 }
 
 func (c *Client) fetch(ctx context.Context, ids []string) ([]Article, error) {
-	b, err := c.get(ctx, "efetch.fcgi", url.Values{
-		"db": {"pubmed"}, "retmode": {"xml"}, "rettype": {"abstract"}, "id": {strings.Join(ids, ",")},
-	})
+	arts, err := c.pubmed().Fetch(ctx, ids, nil)
 	if err != nil {
 		return nil, err
 	}
-	arts, err := ParseEFetch(b)
-	if err != nil {
-		return nil, err
-	}
-	// Keep PubMed's relevance order, which efetch does not promise.
-	byID := map[string]Article{}
-	for _, a := range arts {
-		byID[a.PMID] = a
-	}
-	out := make([]Article, 0, len(ids))
-	for _, id := range ids {
-		if a, ok := byID[id]; ok {
-			out = append(out, a)
-		}
-	}
-	return out, nil
+	return articles(arts), nil
 }
 
 // ParseESearch reads esearch.fcgi?retmode=json.
-func ParseESearch(b []byte) (int, []string, error) {
-	var r struct {
-		Result struct {
-			Count  string   `json:"count"`
-			IDs    []string `json:"idlist"`
-			Errors any      `json:"errorlist"`
-			Error  string   `json:"ERROR"`
-		} `json:"esearchresult"`
-	}
-	if err := json.Unmarshal(b, &r); err != nil {
-		return 0, nil, fmt.Errorf("reading PubMed search: %w", err)
-	}
-	if r.Result.Error != "" {
-		return 0, nil, fmt.Errorf("PubMed: %s", r.Result.Error)
-	}
-	var n int
-	fmt.Sscan(r.Result.Count, &n)
-	return n, r.Result.IDs, nil
-}
-
-// ---------- efetch XML ----------
-
-type xmlText struct {
-	Inner string `xml:",innerxml"`
-	Label string `xml:"Label,attr"`
-}
-
-type pubmedSet struct {
-	Articles []struct {
-		Citation struct {
-			PMID    string `xml:"PMID"`
-			Article struct {
-				Journal struct {
-					Title string `xml:"Title"`
-					Issue struct {
-						Date struct {
-							Year        string `xml:"Year"`
-							MedlineDate string `xml:"MedlineDate"`
-						} `xml:"PubDate"`
-					} `xml:"JournalIssue"`
-				} `xml:"Journal"`
-				Title    xmlText   `xml:"ArticleTitle"`
-				Abstract []xmlText `xml:"Abstract>AbstractText"`
-				Authors  []struct {
-					Last       string `xml:"LastName"`
-					Fore       string `xml:"ForeName"`
-					Initials   string `xml:"Initials"`
-					Collective string `xml:"CollectiveName"`
-				} `xml:"AuthorList>Author"`
-				ELocations []struct {
-					Type  string `xml:"EIdType,attr"`
-					Value string `xml:",chardata"`
-				} `xml:"ELocationID"`
-			} `xml:"Article"`
-		} `xml:"MedlineCitation"`
-		IDs []struct {
-			Type  string `xml:"IdType,attr"`
-			Value string `xml:",chardata"`
-		} `xml:"PubmedData>ArticleIdList>ArticleId"`
-	} `xml:"PubmedArticle"`
-}
-
-var tagRe = regexp.MustCompile(`<[^>]*>`)
-
-// inner turns an element's inner XML (which may hold <i>, <sup>...) into
-// plain text.
-func inner(s string) string {
-	return strings.Join(strings.Fields(html.UnescapeString(tagRe.ReplaceAllString(s, ""))), " ")
-}
-
-var yearRe = regexp.MustCompile(`\b(1[89]|20)\d{2}\b`)
+func ParseESearch(b []byte) (int, []string, error) { return pubmed.ParseESearch(b) }
 
 // ParseEFetch reads efetch.fcgi?db=pubmed&retmode=xml.
 func ParseEFetch(b []byte) ([]Article, error) {
-	var set pubmedSet
-	if err := xml.Unmarshal(b, &set); err != nil {
-		return nil, fmt.Errorf("reading PubMed records: %w", err)
+	arts, err := pubmed.ParseEFetch(b)
+	if err != nil {
+		return nil, err
 	}
-	out := make([]Article, 0, len(set.Articles))
-	for _, pa := range set.Articles {
-		c, a := pa.Citation, pa.Citation.Article
-		m := lookup.Meta{
-			Title:  strings.TrimSuffix(inner(a.Title.Inner), "."),
-			Venue:  strings.TrimSpace(a.Journal.Title),
-			Year:   strings.TrimSpace(a.Journal.Issue.Date.Year),
-			Source: "PubMed",
-		}
-		if m.Year == "" {
-			m.Year = yearRe.FindString(a.Journal.Issue.Date.MedlineDate)
-		}
+	return articles(arts), nil
+}
+
+// articles turns PubMed records into challenge articles with kenkyu's
+// paper metadata.
+func articles(arts []pubmed.Article) []Article {
+	out := make([]Article, 0, len(arts))
+	for _, a := range arts {
+		m := lookup.Meta{Title: a.Title, Venue: a.Journal, Year: a.Year, DOI: lookup.DOIIn(a.DOI), Source: "PubMed"}
 		for _, au := range a.Authors {
-			switch {
-			case au.Last != "":
-				given := au.Fore
-				if given == "" {
-					given = au.Initials
-				}
-				m.Authors = append(m.Authors, lookup.Author{Family: au.Last, Given: given})
-			case au.Collective != "":
-				m.Authors = append(m.Authors, lookup.Author{Family: inner(au.Collective)})
-			}
+			m.Authors = append(m.Authors, lookup.Author{Family: au.Family, Given: au.Given})
 		}
-		for _, id := range pa.IDs {
-			if id.Type == "doi" {
-				m.DOI = lookup.DOIIn(id.Value)
-			}
-		}
-		if m.DOI == "" {
-			for _, e := range a.ELocations {
-				if e.Type == "doi" {
-					m.DOI = lookup.DOIIn(e.Value)
-				}
-			}
-		}
-		parts := make([]string, 0, len(a.Abstract))
-		for _, t := range a.Abstract {
-			if s := inner(t.Inner); s != "" {
-				parts = append(parts, s)
-			}
-		}
-		out = append(out, Article{PMID: strings.TrimSpace(c.PMID), Meta: m, Abstract: strings.Join(parts, " ")})
+		out = append(out, Article{PMID: a.PMID, Meta: m, Abstract: a.Abstract})
 	}
-	return out, nil
+	return out
 }

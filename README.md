@@ -15,7 +15,7 @@ go build
 ./kenkyu --open      # serves http://127.0.0.1:7313 and opens it
 ```
 
-It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only two features go online, and only when you use them: adding a paper from a link, and looking for evidence against a claim. The whole library is one SQLite file: `--db FILE`, else `$KENKYU_DB`, else `./kenkyu.db`.
+It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three features go online, and only when you use them: adding a paper from a link, looking for evidence against a claim, and counting keywords in PubMed. All three share one PubMed client and keep together within NCBI's rate limit (3 requests a second, or 10 with an API key). NCBI asks heavy users for an email and a key: set `$NCBI_EMAIL` and `$NCBI_API_KEY`. The whole library is one SQLite file: `--db FILE`, else `$KENKYU_DB`, else `./kenkyu.db`.
 
 ## Use
 
@@ -55,6 +55,25 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only two fe
    - A **paper** page shows every claim that paper bears on.
    - A **claim** page shows every paper behind the claim, grouped by link type, and flags claims that rest on a single source.
 7. **Look for evidence against a claim.** On a claim's page, **Look for evidence against this claim** asks PubMed for papers that share the claim's words and contain negative wording (*no association*, *did not*, *failed to*, *contrary to*…). kenkyu reads the abstracts of the first 30 and ranks them by the single sentence that most directly pushes back on the claim, which it shows with the claim's words and the negative wording marked. If every claim word together finds fewer than five papers, it searches for any of them instead. The query is shown and can be edited. **Add and link** adds the paper to your library (or uses the copy you already have) and links it to the claim, as *contradicts* unless you choose otherwise, with the sentence as the quote. From a terminal: `kenkyu challenge <claim number>`.
+
+### Count keywords in PubMed
+
+`kenkyu count` measures what share of the papers for a PubMed query mention each keyword. It came from [kazu](https://github.com/ShashankRaoCoding/kazu) and keeps kazu's keyword rules and output, but reads only PubMed records: titles and abstracts, never full text, and nothing is cached.
+
+```sh
+kenkyu count -q '(Drosophila AND "muscular dystrophy") NOT review' -k RNAi -k 'screen*' -k 're:CRISPR|Cas9'
+```
+
+For each keyword it prints the papers that mention it out of the papers searched (e.g. `41/118`), a percentage and a bar. With several keywords it adds two rows: papers mentioning **any** of them and papers mentioning **all** of them. It writes `keyword_ratio_summary.csv` and `keyword_ratio_papers.csv` (one row per paper, a yes/no column per keyword); `--summary-out ""` or `--papers-out ""` skips one.
+
+| Keyword | Matches |
+| --- | --- |
+| `RNAi` | RNAi, rnai, but not inside another word |
+| `"loss of function"` | loss of function, loss-of-function |
+| `'screen*'` | screen, screens, screening, screened |
+| `'re:CRISPR\|Cas9'` | a Go regular expression (RE2: no lookarounds or backreferences) |
+
+Abstracts are searched; `--include-title` adds titles. Papers with no abstract are left out of the total, and the report says how many. Abstracts undercount methods that papers only name in their Methods sections, so read a low share as "rarely mentioned in abstracts". PubMed returns at most 10,000 papers per query (`--max` to read fewer).
 
 ### Seed from a finished document
 
@@ -106,6 +125,8 @@ Search is deterministic, so every result can be explained and reproduced.
 | `eval/` | Top-k hit rate and MRR |
 | `check/` | Argument checks for a cited sentence (Write page warnings) |
 | `challenge/` | Evidence against a claim: PubMed query, abstract reading and ranking |
+| `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search and PubMed records |
+| `count/` | Keyword shares in PubMed abstracts (from kazu) |
 
 `store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 
