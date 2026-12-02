@@ -254,13 +254,14 @@ button.sb-theme {
 button.sb-theme:hover { background: var(--k-hover); color: var(--k-text); }
 
 /* Small, quiet word buttons used in the chrome. */
-button.text-btn {
+button.text-btn, a.text-btn {
+  display: inline-block; text-decoration: none;
   width: auto; margin: 0; padding: .1rem .45rem; line-height: 1.4; font-size: .75rem; font-weight: 500;
   letter-spacing: .03em; text-transform: uppercase;
   background: none; border: none; border-radius: .3rem; color: var(--pico-muted-color); box-shadow: none;
 }
-button.text-btn:hover { background: var(--k-hover); color: var(--k-text); }
-button.text-btn:focus-visible, button.tb-btn:focus-visible, .sb-search:focus-visible { outline: 2px solid var(--pico-primary); }
+button.text-btn:hover, a.text-btn:hover { background: var(--k-hover); color: var(--k-text); }
+button.text-btn:focus-visible, a.text-btn:focus-visible, button.tb-btn:focus-visible, .sb-search:focus-visible { outline: 2px solid var(--pico-primary); }
 
 .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .topbar {
