@@ -9,6 +9,7 @@
 {{with .Claim.Note}}<p class="note">{{.}}</p>{{end}}
 
 <h3>Evidence</h3>
+<p><a href="/claims/{{.Claim.ID}}/challenge">Look for evidence against this claim</a> <small class="muted">searches PubMed</small></p>
 {{if .Links}}
   {{$claimID := .Claim.ID}}
   {{range groupLinks .Links}}

@@ -11,10 +11,12 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/ShashankRaoCoding/kenkyu/bib"
+	"github.com/ShashankRaoCoding/kenkyu/challenge"
 	"github.com/ShashankRaoCoding/kenkyu/eval"
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
 	"github.com/ShashankRaoCoding/kenkyu/search"
@@ -35,6 +37,8 @@ Usage:
   kenkyu seed     [--db FILE] [--key key.tsv] [--dry-run] [-v] thesis.docx
                                                             claims from the cited sentences of a finished .docx
   kenkyu search   [--db FILE] [-n 5] "draft sentence"       search from the terminal
+  kenkyu challenge [--db FILE] [-n 10] [-q QUERY] CLAIM     look in PubMed for evidence against a claim
+                                                            (a claim number, or the claim's text); goes online
   kenkyu eval     [--db FILE] [-v] cases.tsv                top-3 hit rate for rewritten sentences
 
 The library is one SQLite file: --db, else $KENKYU_DB, else ./kenkyu.db.
@@ -61,6 +65,8 @@ func main() {
 		err = searchCmd(args)
 	case "eval":
 		err = evalCmd(args)
+	case "challenge":
+		err = challengeCmd(args)
 	case "help", "-h", "--help":
 		fmt.Print(usage)
 	default:
@@ -371,5 +377,54 @@ func evalCmd(args []string) error {
 			strings.Join(r.Case.Citekeys, ";"), strings.Join(r.Top, " | "))
 	}
 	fmt.Println(sum)
+	return nil
+}
+
+func challengeCmd(args []string) error {
+	fs, db := flags("challenge")
+	n := fs.Int("n", 10, "number of papers to show")
+	q := fs.String("q", "", "PubMed query to run instead of the one built from the claim")
+	words := parse(fs, args)
+	text := strings.Join(words, " ")
+	if text == "" {
+		return fmt.Errorf("challenge: give a claim number or the claim's text")
+	}
+	if id, err := strconv.ParseInt(text, 10, 64); err == nil {
+		st, err := open(*db)
+		if err != nil {
+			return err
+		}
+		c, err := st.ClaimByID(id)
+		st.Close()
+		if err != nil {
+			return fmt.Errorf("claim #%d: %w", id, err)
+		}
+		text = c.Text
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	rep, err := (&challenge.Client{}).Challenge(ctx, text, *q)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("claim: %s\nquery: %s\n%d results in PubMed", text, rep.Query, rep.Count)
+	if rep.Broad {
+		fmt.Print(" (any of the claim's words)")
+	}
+	fmt.Println()
+	for i, r := range rep.Results {
+		if i == *n {
+			break
+		}
+		mark := " "
+		if !r.Cue {
+			mark = "?"
+		}
+		fmt.Printf("\n%d.%s PMID %s  %s (%s) %s\n", i+1, mark, r.PMID, r.Meta.Title, r.Meta.Year, r.Meta.Venue)
+		if r.Plain != "" {
+			fmt.Printf("   %s\n", challenge.EvidenceANSI(r.Evidence))
+		}
+	}
+	fmt.Printf("\nAdd one with: kenkyu add <PMID>\n")
 	return nil
 }

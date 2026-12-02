@@ -137,8 +137,32 @@
       renderRefs();
     } catch { /* keep what we have */ }
   }
-  // Papers may have been added in another tab.
-  addEventListener("focus", loadPapers);
+  // Papers and claims may have changed in another tab.
+  addEventListener("focus", () => { loadPapers(); ed.recheck(); });
+
+  // ---------- argument checks ----------
+  async function check(sentences) {
+    try {
+      const res = await fetch("/write/check", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sentences }),
+      });
+      if (!res.ok) return null;
+      return (await res.json()).results;
+    } catch { return null; }
+  }
+  const findingsEl = $("findings");
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  function showFindings(n) {
+    const parts = [];
+    if (n.error) parts.push(count(n.error, "error", "errors"));
+    if (n.warning) parts.push(count(n.warning, "warning", "warnings"));
+    if (n.info) parts.push(count(n.info, "note", "notes"));
+    findingsEl.hidden = false;
+    findingsEl.textContent = parts.length ? parts.join(" · ") : "No issues";
+    findingsEl.disabled = !parts.length;
+    findingsEl.dataset.level = n.error ? "error" : n.warning ? "warning" : n.info ? "info" : "";
+  }
+  findingsEl.addEventListener("click", () => ed.nextFinding());
 
   // ---------- editor ----------
   let refsTimer = null;
@@ -152,6 +176,8 @@
       refsTimer = setTimeout(renderRefs, 400);
     },
     onSentence: suggest,
+    check,
+    onFindings: showFindings,
     onCiteClick: showRef,
     // Pasted, dropped or /Image pictures are kept in the library.
     uploadImage: async (file) => {

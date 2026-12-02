@@ -348,3 +348,23 @@ button.cite-btn.cited { background: var(--k-supports); border-color: var(--k-sup
 .ref-back { text-decoration: none; margin-left: .25rem; }
 @keyframes flash-ref { from { background: color-mix(in srgb, var(--pico-primary) 25%, transparent); } to { background: transparent; } }
 .flash-ref { animation: flash-ref 1.6s ease-out; }
+
+/* ---------- Evidence against (claim challenge) ---------- */
+.challenge-query { display: flex; gap: .5rem; align-items: center; }
+.challenge-query input { flex: 1; margin: 0; font-family: var(--pico-font-family-monospace); font-size: .8rem; }
+.challenge-query button { width: auto; margin: 0; }
+ol.challenge { padding-left: 1.2rem; }
+ol.challenge > li { margin-bottom: 1.4rem; padding-bottom: 1rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+ol.challenge > li.weak { opacity: .7; }
+.evidence-sentence { font-family: var(--k-serif); font-size: 1.05rem; line-height: 1.6; margin-bottom: .35rem; }
+.evidence-sentence strong.cue { color: var(--k-contradicts); font-weight: 600; }
+.challenge-link { display: flex; gap: .5rem; align-items: center; margin: .25rem 0 0; }
+.challenge-link select, .challenge-link button { width: auto; margin: 0; padding: .2rem .6rem; font-size: .85rem; }
+.challenge-link.htmx-request { opacity: .6; pointer-events: none; }
+p.linked { margin: .25rem 0 0; }
+
+/* ---------- Write: argument checks ---------- */
+button.tb-btn.findings { font-variant-numeric: tabular-nums; }
+button.tb-btn.findings[data-level=error] { color: var(--k-contradicts); }
+button.tb-btn.findings[data-level=warning] { color: var(--k-partial); }
+button.tb-btn.findings:disabled { color: var(--pico-muted-color); cursor: default; background: none; opacity: 1; }
