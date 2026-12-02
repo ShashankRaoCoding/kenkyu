@@ -368,3 +368,25 @@ button.tb-btn.findings { font-variant-numeric: tabular-nums; }
 button.tb-btn.findings[data-level=error] { color: var(--k-contradicts); }
 button.tb-btn.findings[data-level=warning] { color: var(--k-partial); }
 button.tb-btn.findings:disabled { color: var(--pico-muted-color); cursor: default; background: none; opacity: 1; }
+
+/* ---------- Input + button groups (Write: new document, Import .docx) ----------
+   Buttons stay on one line and as tall as the field beside them; a file
+   picker looks like the text fields, with its button in the paper palette. */
+[role=group] > button, [role=group] > [type=submit] {
+  flex: 0 0 auto; white-space: nowrap; --pico-form-element-spacing-horizontal: 1.25rem;
+}
+[role=group] > input[type=file] {
+  min-width: 0; padding: calc(var(--pico-form-element-spacing-vertical) * .5) var(--pico-form-element-spacing-vertical);
+  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+  border-radius: var(--pico-border-radius) 0 0 var(--pico-border-radius);
+  background: var(--pico-form-element-background-color); color: var(--pico-muted-color);
+  font-size: .95rem; cursor: pointer;
+}
+[role=group] > input[type=file]::file-selector-button {
+  margin: 0 .75rem 0 0; padding: .3rem .8rem; font-size: .9rem;
+  --pico-background-color: var(--pico-card-sectioning-background-color);
+  --pico-border-color: var(--pico-form-element-border-color);
+  --pico-color: var(--pico-color);
+}
+[role=group] > input[type=file]:hover::file-selector-button { --pico-border-color: var(--pico-primary); --pico-color: var(--pico-primary); }
+[role=group] > input[type=file]:focus-visible { outline: 2px solid var(--pico-primary-focus); }
