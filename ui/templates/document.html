@@ -1,5 +1,6 @@
 {{define "actions"}}
 <span class="muted" id="save-state" aria-live="polite">Saved</span>
+<button type="button" class="tb-btn findings" id="findings" hidden title="Argument checks: show the next one (F8)"></button>
 <a class="tb-btn" href="/write/{{.Data.Doc.ID}}/download" title="Download as Markdown">Download .md</a>
 <button type="button" class="tb-btn" data-toggle-panel title="Show or hide suggestions">Suggestions</button>
 {{end}}

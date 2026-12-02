@@ -15,7 +15,7 @@ go build
 ./kenkyu --open      # serves http://127.0.0.1:7313 and opens it
 ```
 
-It's one binary. htmx and Pico CSS are embedded, so it runs offline. The only feature that goes online is adding a paper from a link, and only when you use it. The whole library is one SQLite file: `--db FILE`, else `$KENKYU_DB`, else `./kenkyu.db`.
+It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only two features go online, and only when you use them: adding a paper from a link, and looking for evidence against a claim. The whole library is one SQLite file: `--db FILE`, else `$KENKYU_DB`, else `./kenkyu.db`.
 
 ## Use
 
@@ -39,6 +39,13 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. The only fe
    - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kenkyu keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:7313/images/…` addresses, so Pandoc can fetch the pictures while kenkyu is running. Image links to the web work too.
    - Every heading shows how many words its section holds, counting the subsections under it. Citations, code and the heading itself are left out.
    - Type `/` at the start of a line or after a space for blocks: headings, lists, to-dos, quotes, code, a divider, a citation or an image.
+   - **Argument checks** read every cited sentence against your claim library as you write, and underline what does not hold up. Hover an underline for the reason; the top bar counts them, and clicking the count (or **F8**) goes to the next one.
+     - *Error:* you cite a paper that your library records as **contradicting** the claim the sentence makes.
+     - *Warning:* the sentence uses strong wording (*demonstrates*, *proves*, *causes*, *clearly*…) but the paper cited only **partially supports** the claim, or the claim rests on one paper.
+     - *Warning:* the claim is **contested**: a paper in your library contradicts it, and the sentence neither cites it nor says so (*however*, *although*, *conflicting*…).
+     - *Note:* no claim in your library links the cited paper to what the sentence says.
+
+     A sentence is matched to the claim it makes the same way suggestions are found: the best search result that shares at least two words with it and links one of the papers it cites. Hedged sentences (*suggests*, *may*, *is associated with*) are not warned about strong wording. Every check is a word list or a count, so each warning says why it is there (see `check/`).
 4. **Search while writing.** Paste a draft sentence on **Search**. Results update as you type: ranked claims, the words that matched, and the papers behind each claim, grouped by link type. Click a citekey to copy it.
 5. **Getting around.** A sidebar lists your documents and the library.
    - **Ctrl/Cmd+K** opens the quick switcher: type to jump to any document, paper or claim, or to search claims, start a document or add a paper from a pasted DOI.
@@ -47,6 +54,7 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. The only fe
 6. **Views.**
    - A **paper** page shows every claim that paper bears on.
    - A **claim** page shows every paper behind the claim, grouped by link type, and flags claims that rest on a single source.
+7. **Look for evidence against a claim.** On a claim's page, **Look for evidence against this claim** asks PubMed for papers that share the claim's words and contain negative wording (*no association*, *did not*, *failed to*, *contrary to*…). kenkyu reads the abstracts of the first 30 and ranks them by the single sentence that most directly pushes back on the claim, which it shows with the claim's words and the negative wording marked. If every claim word together finds fewer than five papers, it searches for any of them instead. The query is shown and can be edited. **Add and link** adds the paper to your library (or uses the copy you already have) and links it to the claim, as *contradicts* unless you choose otherwise, with the sentence as the quote. From a terminal: `kenkyu challenge <claim number>`.
 
 ### Seed from a finished document
 
@@ -96,6 +104,8 @@ Search is deterministic, so every result can be explained and reproduced.
 | `docx/` | Cited-sentence extraction from .docx |
 | `seed/` | .docx to claims and links, answer-key export |
 | `eval/` | Top-k hit rate and MRR |
+| `check/` | Argument checks for a cited sentence (Write page warnings) |
+| `challenge/` | Evidence against a claim: PubMed query, abstract reading and ranking |
 
 `store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 

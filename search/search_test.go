@@ -28,3 +28,14 @@ func TestHighlightEscapes(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+func TestStripPandoc(t *testing.T) {
+	q := Parse("GRN inference fails [@Pratapa2020; @Doe2019, p. 4], as @Smith2020a showed.")
+	want := []string{"grn", "inference", "fails", "showed"}
+	if !reflect.DeepEqual(q.Terms, want) {
+		t.Errorf("terms = %q", q.Terms)
+	}
+	if got := StripCitations("email me@example.org"); got != "email me@example.org" {
+		t.Errorf("an address is not a citation: %q", got)
+	}
+}

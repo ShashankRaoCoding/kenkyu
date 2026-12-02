@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/ShashankRaoCoding/kenkyu/bib"
+	"github.com/ShashankRaoCoding/kenkyu/challenge"
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
 	"github.com/ShashankRaoCoding/kenkyu/search"
 	"github.com/ShashankRaoCoding/kenkyu/server"
@@ -32,10 +33,11 @@ var templateFS embed.FS
 var staticFS embed.FS
 
 type UI struct {
-	st    *store.Store
-	pages map[string]*template.Template
-	log   *log.Logger
-	res   *lookup.Resolver // used only by "Add a paper" lookups
+	st     *store.Store
+	pages  map[string]*template.Template
+	log    *log.Logger
+	res    *lookup.Resolver  // used only by "Add a paper" lookups
+	pubmed *challenge.Client // used only by "Evidence against"
 }
 
 var funcs = template.FuncMap{
@@ -76,7 +78,9 @@ var funcs = template.FuncMap{
 		}
 		return strings.SplitN(first, ",", 2)[0]
 	},
-	"query": url.QueryEscape,
+	"query":    url.QueryEscape,
+	"evidence": challenge.EvidenceHTML,
+	"join":     strings.Join,
 }
 
 // LinkGroup is the links of one type, for "grouped by link type" views.
@@ -102,12 +106,12 @@ func groupLinks(ls []store.Link) []LinkGroup {
 }
 
 func New(st *store.Store, logger *log.Logger) (*UI, error) {
-	u := &UI{st: st, pages: map[string]*template.Template{}, log: logger, res: &lookup.Resolver{}}
+	u := &UI{st: st, pages: map[string]*template.Template{}, log: logger, res: &lookup.Resolver{}, pubmed: &challenge.Client{}}
 	base, err := template.New("").Funcs(funcs).ParseFS(templateFS, "templates/layout.html", "templates/partials.html")
 	if err != nil {
 		return nil, err
 	}
-	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document"} {
+	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document", "challenge"} {
 		t, err := template.Must(base.Clone()).ParseFS(templateFS, "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -134,6 +138,9 @@ func (u *UI) Routes(s *server.Server) {
 	s.Handle("POST /claims/{id}/delete", u.deleteClaim)
 	s.Handle("POST /claims/{id}/links", u.addLink)
 	s.Handle("POST /links/{id}/delete", u.deleteLink)
+	s.Handle("GET /claims/{id}/challenge", u.challengePage)
+	s.Handle("GET /claims/{id}/challenge/results", u.challengeResults)
+	s.Handle("POST /claims/{id}/challenge/link", u.challengeLink)
 
 	s.Handle("GET /papers", u.papersPage)
 	s.Handle("GET /papers/new", u.newPaperPage)
@@ -147,6 +154,7 @@ func (u *UI) Routes(s *server.Server) {
 	s.Handle("POST /write/import", u.importDocument)
 	s.Handle("POST /images", u.uploadImage)
 	s.Handle("GET /images/{id}", u.serveImage)
+	s.Handle("POST /write/check", u.checkSentences)
 	s.Handle("GET /write/{id}", u.documentPage)
 	s.Handle("POST /write/{id}", u.saveDocument)
 	s.Handle("POST /write/{id}/delete", u.deleteDocument)

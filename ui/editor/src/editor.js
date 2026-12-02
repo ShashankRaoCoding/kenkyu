@@ -13,6 +13,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirro
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { syntaxTree, syntaxHighlighting, HighlightStyle } from "@codemirror/language";
 import { autocompletion, closeBrackets, startCompletion } from "@codemirror/autocomplete";
+import { linter, lintKeymap, nextDiagnostic, forEachDiagnostic, setDiagnosticsEffect } from "@codemirror/lint";
 import { tags as t } from "@lezer/highlight";
 
 // ---------- citations ----------
@@ -369,6 +370,25 @@ const theme = EditorView.theme({
   ".cm-completionInfo": { padding: ".4rem .7rem", maxWidth: "22rem" },
   ".cm-placeholder": { color: "var(--pico-muted-color)" },
   ".cm-completionDetail": { marginLeft: ".75em", color: "var(--pico-muted-color)", fontStyle: "normal" },
+  // Argument checks: ink-coloured underlines rather than the default squiggles.
+  ".cm-lintRange": { backgroundImage: "none", paddingBottom: "0", textUnderlineOffset: "4px", textDecorationSkipInk: "none" },
+  ".cm-lintRange-error": { textDecoration: "underline wavy var(--k-contradicts, #94406a) 1.5px" },
+  ".cm-lintRange-warning": { textDecoration: "underline wavy var(--k-partial, #a6741f) 1.5px" },
+  ".cm-lintRange-info": { textDecoration: "underline dotted var(--pico-muted-color) 1.5px" },
+  ".cm-lintRange-active": { backgroundColor: "color-mix(in srgb, var(--k-partial, #a6741f) 14%, transparent)" },
+  ".cm-tooltip-lint": { padding: "0", maxWidth: "28rem", fontFamily: "var(--pico-font-family)", fontSize: ".88rem" },
+  ".cm-diagnostic": { padding: ".55rem .8rem", borderLeft: "3px solid var(--pico-muted-border-color)", whiteSpace: "normal", lineHeight: "1.45" },
+  ".cm-diagnostic-error": { borderLeftColor: "var(--k-contradicts, #94406a)" },
+  ".cm-diagnostic-warning": { borderLeftColor: "var(--k-partial, #a6741f)" },
+  ".cm-diagnostic-info": { borderLeftColor: "var(--pico-muted-color)" },
+  ".cm-diagnosticSource": { display: "none" },
+  ".cm-diagnosticText": { display: "block" },
+  ".cm-diagnosticAction": {
+    font: "inherit", fontSize: ".8rem", margin: ".45rem .4rem 0 0", padding: ".1rem .55rem", width: "auto",
+    background: "transparent", color: "var(--pico-primary)", border: "1px solid var(--pico-primary)", borderRadius: ".3rem",
+  },
+  ".cm-panels": { background: "var(--pico-background-color)", color: "var(--pico-color)" },
+  ".cm-panels-bottom": { borderTop: "1px solid var(--pico-muted-border-color)" },
 });
 
 // ---------- citekey completion: type [@ ----------
@@ -533,11 +553,107 @@ export function sentenceAt(state) {
     .replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(CITE_GROUP, " ").replace(/[#*_`>~]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
+// ---------- argument checks ----------
+
+// Every sentence that cites something, with its position. Sentences inside
+// fenced code are skipped.
+export function citedSentences(state) {
+  const out = [];
+  let fence = null;
+  for (let n = 1; n <= state.doc.lines; n++) {
+    const line = state.doc.line(n);
+    const f = /^\s*(```|~~~)/.exec(line.text);
+    if (f) { fence = fence === null ? f[1] : (fence === f[1] ? null : fence); continue; }
+    if (fence !== null || !line.text.includes("@")) continue;
+    const bounds = [0];
+    for (const m of line.text.matchAll(SENTENCE_END)) bounds.push(m.index, m.index + m[0].length);
+    bounds.push(line.text.length);
+    for (let i = 0; i < bounds.length; i += 2) {
+      let a = bounds[i], b = bounds[i + 1];
+      const seg = line.text.slice(a, b);
+      a += seg.length - seg.trimStart().length;
+      b -= seg.length - seg.trimEnd().length;
+      const text = line.text.slice(a, b);
+      const keys = [];
+      for (const m of text.matchAll(CITE_GROUP)) for (const k of keysIn(m[1])) if (!keys.includes(k)) keys.push(k);
+      if (keys.length) out.push({ from: line.from + a, to: line.from + b, text, keys });
+    }
+  }
+  return out;
+}
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Where in a sentence a finding points: the word it is about, or else the
+// sentence without its citations. (Citations are drawn as widgets, which
+// cannot carry an underline, so findings about a cited paper mark the
+// sentence and name the paper in their message.)
+function findingRange(s, d) {
+  const m = d.word ? new RegExp("\\b" + escapeRe(d.word) + "\\b", "i").exec(s.text) : null;
+  if (m) return { from: s.from + m.index, to: s.from + m.index + m[0].length };
+  const end = s.text.search(/\s*\[[^\]]*@[^\]]*\][.!?]?$/);
+  return { from: s.from, to: s.from + (end > 0 ? end : s.text.length) };
+}
+
+const SEVERITY = { error: "error", warning: "warning", info: "info" };
+
+// Dispatched to check every cited sentence again.
+const recheckEffect = StateEffect.define();
+
+// The checks run on kenkyu's side (POST /write/check, package check); the
+// editor sends the cited sentences it has not asked about yet and keeps
+// the answers by sentence, so typing in one sentence re-checks only that one.
+function argumentChecks(opts) {
+  const cache = new Map();
+  const id = (s) => s.text;
+  const open = (url) => () => window.open(url, "_blank", "noopener");
+  const source = async (view) => {
+    const state = view.state;
+    const sents = citedSentences(state);
+    const todo = [];
+    for (const s of sents) if (!cache.has(id(s)) && !todo.some((t) => id(t) === id(s))) todo.push(s);
+    if (todo.length) {
+      const results = await opts.check(todo.map((s) => ({ text: s.text, keys: s.keys })));
+      if (!results) return []; // kenkyu is not answering; the save indicator says so
+      todo.forEach((s, i) => cache.set(id(s), results[i] || []));
+    }
+    const out = [];
+    for (const s of sents) {
+      for (const d of cache.get(id(s)) || []) {
+        const actions = [];
+        if (d.claim) actions.push({ name: "Open claim", apply: open("/claims/" + d.claim) });
+        if (d.claim && (d.kind === "contested" || d.kind === "contradicts" || d.kind === "single-source"))
+          actions.push({ name: "Evidence against", apply: open("/claims/" + d.claim + "/challenge") });
+        if (d.kind === "unmatched")
+          actions.push({ name: "Add as claim", apply: open("/claims/new?paper=" + encodeURIComponent(d.key) + "&text=" +
+            encodeURIComponent(s.text.replace(CITE_GROUP, "").replace(/\s+([.!?])$/, "$1").replace(/\s+/g, " ").trim())) });
+        out.push({ ...findingRange(s, d), severity: SEVERITY[d.severity] || "info", source: "kenkyu", message: d.message, actions });
+      }
+    }
+    return out;
+  };
+  return {
+    extension: linter(source, {
+      delay: 1200,
+      needsRefresh: (u) => u.transactions.some((tr) => tr.effects.some((e) => e.is(recheckEffect))),
+    }),
+    forget() { cache.clear(); },
+  };
+}
+
+// Counts of the findings now shown, by severity.
+function findingCounts(state) {
+  const n = { error: 0, warning: 0, info: 0 };
+  forEachDiagnostic(state, (d) => { n[d.severity] = (n[d.severity] || 0) + 1; });
+  return n;
+}
+
 // ---------- mount ----------
 
 export function mount(parent, opts) {
   const papers = opts.papers; // Map: citekey -> {key, id, authors, year, title, venue, doi}
   let timer = null, lastSentence = "";
+  const checks = opts.check ? argumentChecks(opts) : null;
 
   const fireSentence = (state, force) => {
     const s = sentenceAt(state);
@@ -561,7 +677,8 @@ export function mount(parent, opts) {
         livePreview(papers),
         wordCounts,
         autocompletion({ override: [citeCompletion(papers), slashCompletion], icons: false }),
-        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+        checks ? checks.extension : [],
+        keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab, ...lintKeymap]),
         placeholderExt(opts.placeholder || ""),
         theme,
         EditorView.domEventHandlers({
@@ -587,6 +704,8 @@ export function mount(parent, opts) {
           },
         }),
         EditorView.updateListener.of((u) => {
+          if (opts.onFindings && u.transactions.some((tr) => tr.effects.some((e) => e.is(setDiagnosticsEffect))))
+            opts.onFindings(findingCounts(u.state));
           if (!u.docChanged) return;
           opts.onChange && opts.onChange(u.state.doc.toString());
           clearTimeout(timer);
@@ -638,8 +757,12 @@ export function mount(parent, opts) {
     refresh() { view.dispatch({ effects: refresh.of(null) }); },
     // Ask for suggestions for the sentence at the cursor, even if unchanged.
     suggestNow() { fireSentence(view.state, true); },
+    // Check every cited sentence again (claims may have changed elsewhere).
+    recheck() { if (checks) { checks.forget(); view.dispatch({ effects: recheckEffect.of(null) }); } },
+    // Move to the next finding and show it.
+    nextFinding() { view.focus(); nextDiagnostic(view); },
     text() { return view.state.doc.toString(); },
   };
 }
 
-window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts, imageMarkdown };
+window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts, imageMarkdown, citedSentences };

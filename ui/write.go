@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/ShashankRaoCoding/kenkyu/check"
 	"github.com/ShashankRaoCoding/kenkyu/docx"
 	"github.com/ShashankRaoCoding/kenkyu/seed"
 	"github.com/ShashankRaoCoding/kenkyu/store"
@@ -190,6 +191,37 @@ func (u *UI) downloadDocument(w http.ResponseWriter, r *http.Request) {
 // button for each paper.
 func (u *UI) suggest(w http.ResponseWriter, r *http.Request) {
 	u.partial(w, "document", "suggestions", u.runSearch(r.FormValue("q")))
+}
+
+// checkSentences runs the argument checks (package check) on the cited
+// sentences the editor sends, and answers with one list of diagnostics per
+// sentence, in order.
+func (u *UI) checkSentences(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Sentences []check.Sentence `json:"sentences"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 8<<20)).Decode(&req); err != nil {
+		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	if len(req.Sentences) > 5000 {
+		http.Error(w, "too many sentences", http.StatusRequestEntityTooLarge)
+		return
+	}
+	out := make([][]check.Diagnostic, len(req.Sentences))
+	for i, s := range req.Sentences {
+		ds, err := check.Check(u.st, s)
+		if err != nil {
+			u.fail(w, err)
+			return
+		}
+		if ds == nil {
+			ds = []check.Diagnostic{}
+		}
+		out[i] = ds
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"results": out})
 }
 
 // paperJSON is one paper as the editor sees it: for citation labels,

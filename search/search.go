@@ -27,10 +27,15 @@ var (
 	// [12], [3, 4], [5-7], [8–10]
 	numericCite = regexp.MustCompile(`\[\s*\d+(?:\s*[-–,]\s*\d+)*\s*\]`)
 	etAl        = regexp.MustCompile(`(?i)\bet\s+al\.?`)
+	// Pandoc keys, as written on the Write page: [@Smith2020; @Doe2019, p. 4], @Smith2020
+	pandocGroup = regexp.MustCompile(`\[[^\[\]\n]*-?@[\w:.#$%&\-+?<>~/]+[^\[\]\n]*\]`)
+	pandocKey   = regexp.MustCompile(`(^|[\s(])-?@[\w:.#$%&\-+?<>~/]*[\w#$%&+?<>~/]`)
 )
 
 // StripCitations removes in-text citations so they do not pollute matching.
 func StripCitations(s string) string {
+	s = pandocGroup.ReplaceAllString(s, " ")
+	s = pandocKey.ReplaceAllString(s, "$1 ")
 	s = authorYearCite.ReplaceAllString(s, " ")
 	s = numericCite.ReplaceAllString(s, " ")
 	s = etAl.ReplaceAllString(s, " ")
