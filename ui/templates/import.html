@@ -1,0 +1,30 @@
+{{define "content"}}
+{{with .Data}}
+<h2>Import papers</h2>
+<p>In Mendeley, select your library (or a folder) and export it as BibTeX (.bib). Importing again later updates papers by citekey; claims and links are untouched.</p>
+<form method="post" action="/import" enctype="multipart/form-data" hx-boost="false">
+  <input type="file" name="bib" accept=".bib,.bibtex,text/plain" required>
+  <button type="submit">Import</button>
+</form>
+{{with .Err}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{with .Report}}
+<article>
+  <header><strong>{{$.Data.File}}</strong>: {{.Added}} added, {{.Updated}} updated</header>
+  {{if .DOIClashes}}
+    <p>These DOIs are already in the library under a different citekey. Nothing was merged; check them yourself:</p>
+    <ul>{{range .DOIClashes}}<li><small>{{.}}</small></li>{{end}}</ul>
+  {{end}}
+  {{if .Errors}}
+    <p>Entries that could not be read:</p>
+    <ul>{{range .Errors}}<li><small>{{.}}</small></li>{{end}}</ul>
+  {{end}}
+  <footer><a href="/papers">See papers</a> · <a href="/claims/new">Add a claim</a></footer>
+</article>
+{{end}}
+<h3>One paper at a time</h3>
+<p>Reading something new? <a href="/papers/new">Add it from a link</a>: a DOI, or a journal, bioRxiv, arXiv or PubMed page.</p>
+<h3>Seeding from a finished document</h3>
+<p>To build a first library from the cited sentences in a dissertation, run this from a terminal after importing its .bib:</p>
+<pre><code>kenkyu seed dissertation.docx --key answer-key.tsv</code></pre>
+{{end}}
+{{end}}

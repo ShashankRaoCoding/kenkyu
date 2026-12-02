@@ -1,0 +1,375 @@
+// kenkyu is a local, LLM-free claim library: annotate papers with the
+// claims they support, then search those claims while writing.
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/ShashankRaoCoding/kenkyu/bib"
+	"github.com/ShashankRaoCoding/kenkyu/eval"
+	"github.com/ShashankRaoCoding/kenkyu/lookup"
+	"github.com/ShashankRaoCoding/kenkyu/search"
+	"github.com/ShashankRaoCoding/kenkyu/seed"
+	"github.com/ShashankRaoCoding/kenkyu/server"
+	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenkyu/ui"
+)
+
+const usage = `kenkyu — write the sentence, find the citation.
+
+Usage:
+  kenkyu [serve]  [--db FILE] [--addr HOST:PORT] [--open]   start the browser UI (default)
+  kenkyu import   [--db FILE] library.bib                   import or update papers from a Mendeley .bib
+  kenkyu add      [--db FILE] [--key KEY] [--dry-run] LINK...
+                                                            add papers from DOIs or links (doi.org, journal,
+                                                            bioRxiv, arXiv, PubMed, PMC); goes online
+  kenkyu seed     [--db FILE] [--key key.tsv] [--dry-run] [-v] thesis.docx
+                                                            claims from the cited sentences of a finished .docx
+  kenkyu search   [--db FILE] [-n 5] "draft sentence"       search from the terminal
+  kenkyu eval     [--db FILE] [-v] cases.tsv                top-3 hit rate for rewritten sentences
+
+The library is one SQLite file: --db, else $KENKYU_DB, else ./kenkyu.db.
+`
+
+func main() {
+	log.SetFlags(0)
+	args := os.Args[1:]
+	cmd := "serve"
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		cmd, args = args[0], args[1:]
+	}
+	var err error
+	switch cmd {
+	case "serve":
+		err = serve(args)
+	case "import":
+		err = importCmd(args)
+	case "add":
+		err = addCmd(args)
+	case "seed":
+		err = seedCmd(args)
+	case "search":
+		err = searchCmd(args)
+	case "eval":
+		err = evalCmd(args)
+	case "help", "-h", "--help":
+		fmt.Print(usage)
+	default:
+		fmt.Fprintf(os.Stderr, "unknown command %q\n\n%s", cmd, usage)
+		os.Exit(2)
+	}
+	if err != nil {
+		log.Fatal("kenkyu: ", err)
+	}
+}
+
+func defaultDB() string {
+	if p := os.Getenv("KENKYU_DB"); p != "" {
+		return p
+	}
+	return "kenkyu.db"
+}
+
+// flags returns a FlagSet with --db, accepting flags before or after
+// positional arguments.
+func flags(name string) (*flag.FlagSet, *string) {
+	fs := flag.NewFlagSet(name, flag.ExitOnError)
+	fs.Usage = func() { fmt.Fprint(os.Stderr, usage) }
+	db := fs.String("db", defaultDB(), "library file")
+	return fs, db
+}
+
+func parse(fs *flag.FlagSet, args []string) []string {
+	var pos []string
+	for {
+		fs.Parse(args)
+		args = fs.Args()
+		if len(args) == 0 {
+			return pos
+		}
+		pos = append(pos, args[0])
+		args = args[1:]
+	}
+}
+
+func open(path string) (*store.Store, error) {
+	st, err := store.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("opening %s: %w", path, err)
+	}
+	return st, nil
+}
+
+func serve(args []string) error {
+	fs, db := flags("serve")
+	addr := fs.String("addr", "127.0.0.1:7313", "listen address (use 127.0.0.1:0 for any free port)")
+	openBrowser := fs.Bool("open", false, "open the UI in a browser")
+	parse(fs, args)
+
+	st, err := open(*db)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+
+	s, err := server.New(*addr)
+	if err != nil {
+		return err
+	}
+	u, err := ui.New(st, s.Logger)
+	if err != nil {
+		return err
+	}
+	u.Routes(s)
+	s.Logger.Printf("kenkyu: library %s, open %s", *db, s.URL())
+	if *openBrowser {
+		openURL(s.URL())
+	}
+	return s.Start()
+}
+
+func openURL(u string) {
+	var c *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		c = exec.Command("open", u)
+	case "windows":
+		c = exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
+	default:
+		c = exec.Command("xdg-open", u)
+	}
+	_ = c.Start()
+}
+
+func importCmd(args []string) error {
+	fs, db := flags("import")
+	files := parse(fs, args)
+	if len(files) == 0 {
+		return fmt.Errorf("import: give a .bib file")
+	}
+	st, err := open(*db)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	for _, f := range files {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			return err
+		}
+		rep, err := bib.Import(st, string(b))
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%s: %s\n", f, rep)
+		for _, c := range rep.DOIClashes {
+			fmt.Println("  clash:", c)
+		}
+		for _, e := range rep.Errors {
+			fmt.Println("  skipped:", e)
+		}
+	}
+	return nil
+}
+
+func addCmd(args []string) error {
+	fs, db := flags("add")
+	key := fs.String("key", "", "citekey to use (one link only); default is Mendeley style, e.g. Smith2020")
+	dry := fs.Bool("dry-run", false, "look up and print without saving")
+	links := parse(fs, args)
+	if len(links) == 0 {
+		return fmt.Errorf("add: give a DOI or a link to a paper")
+	}
+	if *key != "" && len(links) > 1 {
+		return fmt.Errorf("add: --key works with one link at a time")
+	}
+	st, err := open(*db)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	res := &lookup.Resolver{}
+	failed := 0
+	for _, link := range links {
+		if err := addOne(st, res, link, *key, *dry); err != nil {
+			fmt.Printf("%s\n  not added: %v\n", link, err)
+			failed++
+		}
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d not added", failed, len(links))
+	}
+	return nil
+}
+
+func addOne(st *store.Store, res *lookup.Resolver, link, key string, dry bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	ref, err := lookup.ParseRef(link)
+	if err != nil {
+		return err
+	}
+	if ref.Kind == lookup.KindDOI {
+		if same, _ := st.PapersByDOI(ref.ID); len(same) > 0 {
+			fmt.Printf("%s\n  already in the library as %s\n", link, same[0].Citekey)
+			return nil
+		}
+	}
+	m, err := res.Resolve(ctx, ref)
+	if err != nil {
+		return err
+	}
+	p := lookup.ToPaper(st, m)
+	if key != "" {
+		p.Citekey = key
+	}
+	fmt.Printf("%s\n  %s  %s (%s) %s\n", link, p.Citekey, p.Title, p.Year, p.Venue)
+	if p.Authors != "" {
+		fmt.Printf("  %s\n", p.Authors)
+	}
+	if dry {
+		fmt.Println("  (dry run, not saved)")
+		return nil
+	}
+	err = lookup.AddPaper(st, p)
+	var dup *lookup.DuplicateError
+	if errors.As(err, &dup) {
+		fmt.Printf("  already in the library as %s\n", dup.Existing.Citekey)
+		return nil
+	}
+	if err == nil {
+		fmt.Printf("  added, from %s\n", m.Source)
+	}
+	return err
+}
+
+func seedCmd(args []string) error {
+	fs, db := flags("seed")
+	key := fs.String("key", "", "write an answer-key TSV (for kenkyu eval) to this file")
+	dry := fs.Bool("dry-run", false, "report what would be added without writing")
+	verbose := fs.Bool("v", false, "list every cited sentence and how it matched")
+	files := parse(fs, args)
+	if len(files) != 1 {
+		return fmt.Errorf("seed: give one .docx file")
+	}
+	st, err := open(*db)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	if n, _, _, _ := st.Counts(); n == 0 {
+		return fmt.Errorf("seed: the library has no papers; run `kenkyu import` with the document's .bib first")
+	}
+	rep, err := seed.Seed(st, files[0], *dry)
+	if err != nil {
+		return err
+	}
+	for _, r := range rep.Rows {
+		if !*verbose && len(r.Unmatched) == 0 && len(r.Ambiguous) == 0 {
+			continue
+		}
+		fmt.Printf("¶%d %s\n", r.Sentence.Paragraph, r.Sentence.Original)
+		if len(r.Citekeys) > 0 {
+			fmt.Printf("    → %s\n", strings.Join(r.Citekeys, ", "))
+		}
+		for _, u := range r.Unmatched {
+			fmt.Printf("    unmatched: %s\n", u)
+		}
+		for _, a := range r.Ambiguous {
+			fmt.Printf("    ambiguous: %s\n", a)
+		}
+	}
+	if *dry {
+		fmt.Print("(dry run) ")
+	}
+	fmt.Println(rep)
+	if *key != "" {
+		f, err := os.Create(*key)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		if err := seed.WriteAnswerKey(f, rep); err != nil {
+			return err
+		}
+		fmt.Printf("answer key written to %s: fill in the 'rewrite' column for ~30 rows, then run `kenkyu eval %s`\n", *key, *key)
+	}
+	return nil
+}
+
+func searchCmd(args []string) error {
+	fs, db := flags("search")
+	n := fs.Int("n", 5, "number of results")
+	words := parse(fs, args)
+	st, err := open(*db)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	q := search.Parse(strings.Join(words, " "))
+	hits, err := st.Search(q.Match, *n)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("terms: %s\n", strings.Join(q.Terms, " "))
+	for i, h := range hits {
+		text := strings.NewReplacer("\x02", "\x1b[1m", "\x03", "\x1b[0m").Replace(h.Highlight)
+		fmt.Printf("\n%d. %s  (score %.2f, claim #%d)\n", i+1, text, h.Score, h.Claim.ID)
+		for _, l := range h.Links {
+			fmt.Printf("   %-18s %s  %s\n", l.Type, l.Paper.Citekey, l.Paper.Title)
+		}
+	}
+	if len(hits) == 0 {
+		fmt.Println("no matching claims")
+	}
+	return nil
+}
+
+func evalCmd(args []string) error {
+	fs, db := flags("eval")
+	verbose := fs.Bool("v", false, "show every case")
+	files := parse(fs, args)
+	if len(files) != 1 {
+		return fmt.Errorf("eval: give one TSV file with 'rewrite' and 'citekeys' columns")
+	}
+	f, err := os.Open(files[0])
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	cases, err := eval.ReadCases(f)
+	if err != nil {
+		return err
+	}
+	st, err := open(*db)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	sum, err := eval.Run(cases, eval.StoreSearcher(st))
+	if err != nil {
+		return err
+	}
+	for _, r := range sum.Results {
+		if !*verbose && r.Rank >= 1 && r.Rank <= 3 {
+			continue
+		}
+		rank := "miss"
+		if r.Rank > 0 {
+			rank = fmt.Sprintf("#%d", r.Rank)
+		}
+		fmt.Printf("%-5s %s\n      want %s; top 3: %s\n", rank, r.Case.Rewrite,
+			strings.Join(r.Case.Citekeys, ";"), strings.Join(r.Top, " | "))
+	}
+	fmt.Println(sum)
+	return nil
+}

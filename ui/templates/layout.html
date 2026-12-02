@@ -1,0 +1,93 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}} · kenkyu</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E7%A0%94%3C/text%3E%3C/svg%3E">
+<script>
+// Theme and panel state, applied before the page draws so nothing flickers.
+(() => { try {
+  const d = document.documentElement, t = localStorage.getItem("kenkyu-theme");
+  if (t === "light" || t === "dark") d.dataset.theme = t;
+  if (localStorage.getItem("kenkyu-sidebar") === "closed") d.classList.add("sidebar-closed");
+  if (localStorage.getItem("kenkyu-panel") === "closed") d.classList.add("panel-closed");
+} catch (e) {} })();
+</script>
+<link rel="stylesheet" href="/static/pico.classless.min.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body{{if ne .Nav "write"}} hx-boost="true"{{end}}>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sidebar">
+    <div class="sb-head">
+      <a href="/" class="brand"><span class="seal" aria-hidden="true">研</span>kenkyu</a>
+      <button type="button" class="text-btn" data-toggle-sidebar title="Hide sidebar (Ctrl+\)">Hide</button>
+    </div>
+    <button type="button" class="sb-search" data-open-switcher title="Jump to a document, paper or claim">
+      <span>Search or jump to…</span><kbd>Ctrl K</kbd>
+    </button>
+
+    <nav class="sb-nav">
+      <a href="/" {{if eq .Nav "search"}}aria-current="page"{{end}}>Search claims</a>
+      <a href="/claims/new" {{if eq .Nav "add"}}aria-current="page"{{end}}>Add claim</a>
+    </nav>
+
+    <div class="sb-label">
+      <a href="/write" hx-boost="false">Documents</a>
+      <form method="post" action="/write" hx-boost="false" class="inline">
+        <button type="submit" class="text-btn" title="Start a new document">New</button>
+      </form>
+    </div>
+    <nav class="sb-nav sb-docs">
+      {{range .Docs}}
+        {{$href := printf "/write/%d" .ID}}
+        <a href="{{$href}}" hx-boost="false" {{if eq $.Path $href}}aria-current="page"{{end}} title="{{.Title}}">{{.Title}}</a>
+      {{else}}
+        <span class="sb-empty">No documents yet</span>
+      {{end}}
+    </nav>
+
+    <div class="sb-label"><span>Library</span></div>
+    <nav class="sb-nav">
+      <a href="/papers" {{if eq .Nav "papers"}}aria-current="page"{{end}}>Papers<span class="count">{{.Counts.Papers}}</span></a>
+      <a href="/claims" {{if eq .Nav "claims"}}aria-current="page"{{end}}>Claims<span class="count">{{.Counts.Claims}}</span></a>
+      <a href="/import" {{if eq .Nav "import"}}aria-current="page"{{end}}>Import</a>
+    </nav>
+
+    <div class="sb-foot">
+      <button type="button" class="sb-theme" data-theme-toggle title="Switch between system, light and dark">Theme: system</button>
+      <small>{{.Counts.Links}} links</small>
+    </div>
+  </aside>
+  <div class="sidebar-scrim" data-toggle-sidebar aria-hidden="true"></div>
+
+  <div class="main-col">
+    <header class="topbar">
+      <button type="button" class="text-btn sb-open" data-toggle-sidebar title="Show sidebar (Ctrl+\)">Menu</button>
+      <nav class="crumbs" aria-label="Breadcrumb">
+        {{with .Section.Name}}{{if ne . $.Title}}<a href="{{$.Section.URL}}"{{if eq $.Nav "write"}} hx-boost="false"{{end}}>{{.}}</a><span class="sep">/</span>{{end}}{{end}}
+        <span class="crumb-title" data-crumb-title>{{.Title}}</span>
+      </nav>
+      <div class="topbar-actions">{{block "actions" .}}{{end}}</div>
+    </header>
+    <main{{if eq .Nav "write"}} class="wide"{{end}}>
+      {{with .Flash}}<p class="flash" role="status">{{.}}</p>{{end}}
+      {{template "content" .}}
+    </main>
+  </div>
+</div>
+
+<div class="switcher" id="switcher" hidden>
+  <div class="switcher-panel" role="dialog" aria-modal="true" aria-label="Jump to">
+    <input type="text" id="switcher-input" placeholder="Jump to a document, paper or claim…" autocomplete="off" spellcheck="false"
+           role="combobox" aria-expanded="true" aria-controls="switcher-list">
+    <ul id="switcher-list" role="listbox"></ul>
+    <p class="switcher-help"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p>
+  </div>
+</div>
+</body>
+</html>{{end}}
