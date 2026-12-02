@@ -47,7 +47,7 @@ func (s *Server) Handle(pattern string, h http.HandlerFunc) {
 // Start serves until SIGINT/SIGTERM, then shuts down gracefully.
 func (s *Server) Start() error {
 	srv := &http.Server{
-		Handler:           s.logRequests(s.Mux),
+		Handler:           s.logRequests(Guard(s.Mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
