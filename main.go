@@ -129,7 +129,7 @@ func open(path string) (*store.Store, error) {
 func serve(args []string) error {
 	fs, db := flags("serve")
 	addr := fs.String("addr", "127.0.0.1:7313", "listen address (use 127.0.0.1:0 for any free port)")
-	openBrowser := fs.Bool("open", false, "open the UI in a browser")
+	openBrowser := fs.Bool("open", true, "open the UI in a browser")
 	parse(fs, args)
 
 	st, err := open(*db)
