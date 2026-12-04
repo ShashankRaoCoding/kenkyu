@@ -22,7 +22,7 @@ const bookmarkletJS = `const k=e=>e.getAttribute('name')||e.getAttribute('proper
 	`window.open(u,'_blank')||(location.href=u);`
 
 // Bookmarklet returns the javascript: address of the "+ kenkyu" bookmark for
-// a kenkyu served at base, e.g. "http://127.0.0.1:7313".
+// a kenkyu served at base, e.g. "http://127.0.0.1:8406".
 func Bookmarklet(base string) string {
 	// Everything sits inside one function so clicking twice on the same
 	// page does not redeclare BASE, and the bookmark returns undefined

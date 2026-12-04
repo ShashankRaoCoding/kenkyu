@@ -20,8 +20,8 @@ import (
 
 	"github.com/ShashankRaoCoding/kenkyu/bib"
 	"github.com/ShashankRaoCoding/kenkyu/challenge"
+	"github.com/ShashankRaoCoding/kenkyu/flow"
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
-	"github.com/ShashankRaoCoding/kenkyu/nagare"
 	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 	"github.com/ShashankRaoCoding/kenkyu/search"
 	"github.com/ShashankRaoCoding/kenkyu/server"
@@ -44,8 +44,8 @@ type UI struct {
 	countClient *pubmed.Client // used by the Count page
 	counts      countJobs
 
-	flow    *nagare.Runtime // runs flows; nil until UseFlow
-	figErrs figErrors       // why figures could not be drawn
+	flow    *flow.Runtime // runs flows; nil until UseFlow
+	figErrs figErrors     // why figures could not be drawn
 }
 
 var funcs = template.FuncMap{

@@ -2,22 +2,24 @@ package ui
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kenkyu/nagare"
+	"github.com/ShashankRaoCoding/kenkyu/flow"
 	"github.com/ShashankRaoCoding/kenkyu/server"
 	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
-// flowServer is kenkyu with Flow on, its nodes being nagare's RNA-seq demo.
+// flowServer is kenkyu with Flow on: the installed nagare, on a free
+// port, with the node functions in testdata/flownodes.
 func flowServer(t *testing.T) (*httptest.Server, *store.Store) {
 	t.Helper()
 	st, err := store.Open(filepath.Join(t.TempDir(), "lib.db"))
@@ -29,10 +31,15 @@ func flowServer(t *testing.T) (*httptest.Server, *store.Store) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, file, _, _ := runtime.Caller(0)
-	rt := &nagare.Runtime{Nodes: filepath.Join(filepath.Dir(file), "..", "nagare", "examples")}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := ln.Addr().(*net.TCPAddr).Port
+	ln.Close()
+	nodes, _ := filepath.Abs(filepath.Join("testdata", "flownodes"))
+	rt := &flow.Runtime{Nodes: nodes, Port: port}
 	t.Cleanup(rt.Stop)
-	t.Setenv("XDG_CACHE_HOME", t.TempDir())
 	u.UseFlow(rt)
 	s := &server.Server{Mux: http.NewServeMux()}
 	u.Routes(s)
@@ -54,11 +61,11 @@ func getJSON(t *testing.T, url string, v any) {
 }
 
 const demoGraph = `{"graph":{"nodes":[
- {"id":"1","type":"rnaseq.simulate_counts","params":{"n_genes":300}},
- {"id":"2","type":"rnaseq.differential_expression","params":{}},
- {"id":"3","type":"rnaseq.volcano_plot","params":{}}],
- "links":[{"from":"1","out":0,"to":"2","input":"data"},{"from":"2","out":0,"to":"3","input":"de"}]},
- "canvas":{"nodes":[{"id":1},{"id":2,"title":"DE"},{"id":3}]}}`
+ {"id":"1","type":"plots.points","params":{"n":50}},
+ {"id":"2","type":"plots.centre","params":{}},
+ {"id":"3","type":"plots.scatter","params":{}}],
+ "links":[{"from":"1","out":0,"to":"2","input":"x"},{"from":"2","out":0,"to":"3","input":"x"}]},
+ "canvas":{"nodes":[{"id":1},{"id":2,"title":"Centred"},{"id":3}]}}`
 
 func TestFlowFigures(t *testing.T) {
 	ts, st := flowServer(t)
@@ -70,11 +77,11 @@ func TestFlowFigures(t *testing.T) {
 
 	var s figStatus
 	getJSON(t, ts.URL+"/fig/1/3.json", &s)
-	if s.Flow != id || s.Name != "QC" || s.Title != "Volcano plot" || s.Version != 0 || s.Missing != "" || s.Drawn != "" {
+	if s.Flow != id || s.Name != "QC" || s.Title != "Scatter" || s.Version != 0 || s.Missing != "" || s.Drawn != "" {
 		t.Errorf("status before drawing: %+v", s)
 	}
 	getJSON(t, ts.URL+"/fig/1/2.json", &s)
-	if s.Title != "DE" {
+	if s.Title != "Centred" {
 		t.Errorf("a renamed node keeps its title: %+v", s)
 	}
 	getJSON(t, ts.URL+"/fig/1/9.json", &s)
@@ -93,10 +100,12 @@ func TestFlowFigures(t *testing.T) {
 		t.Errorf("version 0 is not a pin: %d", res.StatusCode)
 	}
 
-	// Drawing needs Python with the demo's packages.
-	py, err := exec.LookPath("python3")
-	if err != nil || exec.Command(py, "-c", "import pandas, scipy, matplotlib").Run() != nil {
-		t.Skip("no python3 with pandas, scipy and matplotlib: not drawing figures")
+	// Drawing needs nagare installed, with numpy and matplotlib.
+	if _, err := (&flow.Runtime{}).Start(); errors.Is(err, flow.ErrNotInstalled) {
+		t.Skip("nagare is not installed: not drawing figures")
+	}
+	if py, err := exec.LookPath("python3"); err != nil || exec.Command(py, "-c", "import numpy, matplotlib").Run() != nil {
+		t.Skip("no numpy and matplotlib: not drawing figures")
 	}
 	fig := func(path string) []byte {
 		t.Helper()
@@ -113,10 +122,10 @@ func TestFlowFigures(t *testing.T) {
 	}
 	first := fig("/fig/1/3.png")
 	if res, _ := http.Get(ts.URL + "/fig/1/2.png"); res.StatusCode != http.StatusUnprocessableEntity {
-		t.Errorf("a table is not a figure: %d", res.StatusCode)
+		t.Errorf("an array is not a figure: %d", res.StatusCode)
 	}
 	getJSON(t, ts.URL+"/fig/1/2.json", &s)
-	if !strings.Contains(s.Error, "table") {
+	if !strings.Contains(s.Error, "not a figure") {
 		t.Errorf("why a table can't be drawn: %+v", s)
 	}
 
@@ -127,7 +136,7 @@ func TestFlowFigures(t *testing.T) {
 	if pin.Version != 1 {
 		t.Fatalf("pinned version %d", pin.Version)
 	}
-	changed := strings.Replace(demoGraph, `"n_genes":300`, `"n_genes":400`, 1)
+	changed := strings.Replace(demoGraph, `"n":50`, `"n":80`, 1)
 	http.Post(ts.URL+"/flows/1/graph", "application/json", strings.NewReader(changed))
 	getJSON(t, ts.URL+"/fig/1@1/3.json", &s)
 	if !s.Changed {
