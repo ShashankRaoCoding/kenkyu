@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ import (
 	"github.com/ShashankRaoCoding/kenkyu/count"
 	"github.com/ShashankRaoCoding/kenkyu/eval"
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
+	"github.com/ShashankRaoCoding/kenkyu/nagare"
 	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 	"github.com/ShashankRaoCoding/kenkyu/search"
 	"github.com/ShashankRaoCoding/kenkyu/seed"
@@ -34,6 +36,7 @@ const usage = `kenkyu — write the sentence, find the citation.
 
 Usage:
   kenkyu [serve]  [--db FILE] [--addr HOST:PORT] [--open]   start the browser UI (default)
+                  [--nodes DIR] [--python PYTHON]           Flow's Python functions and interpreter
   kenkyu import   [--db FILE] library.bib                   import or update papers from a Mendeley .bib
   kenkyu add      [--db FILE] [--key KEY] [--dry-run] LINK...
                                                             add papers from DOIs or links (doi.org, journal,
@@ -130,7 +133,18 @@ func serve(args []string) error {
 	fs, db := flags("serve")
 	addr := fs.String("addr", "127.0.0.1:7313", "listen address (use 127.0.0.1:0 for any free port)")
 	openBrowser := fs.Bool("open", true, "open the UI in a browser")
+	nodes := fs.String("nodes", "", "folder of Python functions for Flow (default: $KENKYU_NODES, else kenkyu-nodes beside the library)")
+	python := fs.String("python", "", "Python for Flow (default: $KENKYU_PYTHON, else python3)")
 	parse(fs, args)
+	if *nodes == "" {
+		*nodes = os.Getenv("KENKYU_NODES")
+	}
+	if *nodes == "" {
+		*nodes = filepath.Join(filepath.Dir(*db), "kenkyu-nodes")
+	}
+	if abs, err := filepath.Abs(*nodes); err == nil {
+		*nodes = abs
+	}
 
 	st, err := open(*db)
 	if err != nil {
@@ -146,6 +160,11 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
+	// Flow: nagare starts the first time a flow or a figure needs it, and
+	// stops with kenkyu.
+	rt := &nagare.Runtime{Python: *python, Nodes: *nodes, Logger: s.Logger}
+	defer rt.Stop()
+	u.UseFlow(rt)
 	u.Routes(s)
 	s.Logger.Printf("kenkyu: library %s, open %s", *db, s.URL())
 	if *openBrowser {

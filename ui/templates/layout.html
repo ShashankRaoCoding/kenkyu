@@ -20,7 +20,7 @@
 <script src="/static/htmx.min.js" defer></script>
 <script src="/static/app.js" defer></script>
 </head>
-<body{{if ne .Nav "write"}} hx-boost="true"{{end}}>
+<body{{if not (or (eq .Nav "write") (eq .Nav "flow"))}} hx-boost="true"{{end}}>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="sb-head">
@@ -58,6 +58,7 @@
 
     <div class="sb-label"><span>Tools</span></div>
     <nav class="sb-nav">
+      <a href="/flows" hx-boost="false" {{if or (eq .Nav "flows") (eq .Nav "flow")}}aria-current="page"{{end}}>Flows</a>
       <a href="/count" {{if eq .Nav "count"}}aria-current="page"{{end}}>Count keywords</a>
     </nav>
 
@@ -72,12 +73,12 @@
     <header class="topbar">
       <button type="button" class="text-btn sb-open" data-toggle-sidebar title="Show sidebar (Ctrl+\)">Menu</button>
       <nav class="crumbs" aria-label="Breadcrumb">
-        {{with .Section.Name}}{{if ne . $.Title}}<a href="{{$.Section.URL}}"{{if eq $.Nav "write"}} hx-boost="false"{{end}}>{{.}}</a><span class="sep">/</span>{{end}}{{end}}
+        {{with .Section.Name}}{{if ne . $.Title}}<a href="{{$.Section.URL}}"{{if or (eq $.Nav "write") (eq $.Nav "flow")}} hx-boost="false"{{end}}>{{.}}</a><span class="sep">/</span>{{end}}{{end}}
         <span class="crumb-title" data-crumb-title>{{.Title}}</span>
       </nav>
       <div class="topbar-actions">{{block "actions" .}}{{end}}</div>
     </header>
-    <main{{if eq .Nav "write"}} class="wide"{{end}}>
+    <main{{if eq .Nav "write"}} class="wide"{{else if eq .Nav "flow"}} class="bleed"{{end}}>
       {{with .Flash}}<p class="flash" role="status">{{.}}</p>{{end}}
       {{template "content" .}}
     </main>

@@ -21,6 +21,7 @@ import (
 	"github.com/ShashankRaoCoding/kenkyu/bib"
 	"github.com/ShashankRaoCoding/kenkyu/challenge"
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
+	"github.com/ShashankRaoCoding/kenkyu/nagare"
 	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 	"github.com/ShashankRaoCoding/kenkyu/search"
 	"github.com/ShashankRaoCoding/kenkyu/server"
@@ -42,6 +43,9 @@ type UI struct {
 
 	countClient *pubmed.Client // used by the Count page
 	counts      countJobs
+
+	flow    *nagare.Runtime // runs flows; nil until UseFlow
+	figErrs figErrors       // why figures could not be drawn
 }
 
 var funcs = template.FuncMap{
@@ -127,7 +131,7 @@ func New(st *store.Store, logger *log.Logger) (*UI, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document", "challenge", "count", "count_run"} {
+	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document", "challenge", "count", "count_run", "flows", "flow"} {
 		t, err := template.Must(base.Clone()).ParseFS(templateFS, "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -188,6 +192,24 @@ func (u *UI) Routes(s *server.Server) {
 	s.Handle("GET /count/{id}/summary.csv", u.countCSV)
 	s.Handle("GET /count/{id}/papers.csv", u.countCSV)
 
+	s.Handle("GET /flows", u.flowsPage)
+	s.Handle("POST /flows", u.createFlow)
+	s.Handle("GET /flows/{id}", u.flowPage)
+	s.Handle("GET /flows/{id}/graph", u.flowGraph)
+	s.Handle("POST /flows/{id}/graph", u.saveFlowGraph)
+	s.Handle("POST /flows/{id}/rename", u.renameFlow)
+	s.Handle("POST /flows/{id}/delete", u.deleteFlow)
+	s.Handle("POST /flows/{id}/freeze", u.freezeFlow)
+	s.Handle("GET /api/flows", u.flowsJSON)
+	s.Handle("GET /fig/{ref}/{file}", u.figure)
+	if u.flow != nil {
+		s.Mux.Handle("/nagare/", u.flow.Proxy("/nagare"))
+	} else {
+		s.Handle("/nagare/", func(w http.ResponseWriter, r *http.Request) {
+			http.Error(w, errFlowOff.Error(), http.StatusServiceUnavailable)
+		})
+	}
+
 	s.Handle("GET /import", u.importPage)
 	s.Handle("POST /import", u.importBib)
 }
@@ -217,6 +239,8 @@ var sections = map[string]struct{ Name, URL string }{
 	"papers": {"Papers", "/papers"},
 	"import": {"Import", "/import"},
 	"count":  {"Count", "/count"},
+	"flows":  {"Flows", "/flows"},
+	"flow":   {"Flows", "/flows"},
 }
 
 func (u *UI) render(w http.ResponseWriter, r *http.Request, name, nav, title string, data any) {

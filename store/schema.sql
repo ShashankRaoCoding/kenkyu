@@ -87,3 +87,45 @@ CREATE TABLE IF NOT EXISTS count_runs (
     created_at    TEXT NOT NULL DEFAULT (datetime('now')),
     finished_at   TEXT NOT NULL DEFAULT ''
 );
+
+-- Flows: nagare pipelines kept in the library, drawn into documents as
+-- figures. graph is the plain graph nagare runs (nodes, settings, links);
+-- canvas is the node editor's own copy, with positions and sizes. hash
+-- identifies the graph and ignores where nodes sit on the canvas.
+CREATE TABLE IF NOT EXISTS flows (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL DEFAULT '',
+    graph      TEXT NOT NULL DEFAULT '{"nodes":[],"links":[]}',
+    canvas     TEXT NOT NULL DEFAULT '',
+    hash       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Frozen copies of a flow, made when a figure is pinned. A graph is frozen
+-- once: pinning again without changes reuses its version.
+CREATE TABLE IF NOT EXISTS flow_versions (
+    flow_id    INTEGER NOT NULL REFERENCES flows(id) ON DELETE CASCADE,
+    version    INTEGER NOT NULL,
+    graph      TEXT NOT NULL,
+    canvas     TEXT NOT NULL DEFAULT '',
+    hash       TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (flow_id, version),
+    UNIQUE (flow_id, hash)
+);
+
+-- Figures drawn from a flow's node. version 0 is the flow as it is now,
+-- redrawn when it changes; a pinned version's figure is drawn once and kept.
+-- node_key is nagare's cache key for the node (function source, settings
+-- and inputs), so a figure can tell when the code behind it has changed.
+CREATE TABLE IF NOT EXISTS flow_figures (
+    flow_id    INTEGER NOT NULL REFERENCES flows(id) ON DELETE CASCADE,
+    version    INTEGER NOT NULL,
+    node       TEXT NOT NULL,
+    hash       TEXT NOT NULL,
+    node_key   TEXT NOT NULL DEFAULT '',
+    png        BLOB NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (flow_id, version, node)
+);

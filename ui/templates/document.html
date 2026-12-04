@@ -28,6 +28,24 @@
     </div>
   </aside>
 </div>
+<aside class="flow-panel" id="flow-panel" hidden aria-label="Flow">
+  <div class="fp-resize" id="fp-resize" title="Drag to resize"></div>
+  <div class="fp-head">
+    <span class="fp-kicker">Flow</span>
+    <a id="fp-name" class="fp-name" target="_blank" title="Open the flow on its own page"></a>
+    <button type="button" class="text-btn" id="fp-close" title="Close (Esc)">Close</button>
+  </div>
+  <div class="fp-bar" id="fp-bar"></div>
+  <div class="fp-pick" id="fp-pick" hidden>
+    <p class="muted">Choose the flow the figure comes from.</p>
+    <ul id="fp-flows" class="fp-flows"></ul>
+    <form id="fp-new" class="fp-new" role="group">
+      <input name="name" placeholder="New flow name" autocomplete="off" aria-label="New flow name">
+      <button type="submit">New flow</button>
+    </form>
+  </div>
+  <iframe id="fp-frame" class="fp-frame" title="Flow canvas" hidden></iframe>
+</aside>
 <script type="application/json" id="doc-data">{{.JSON}}</script>
 <script src="/static/editor.js"></script>
 <script src="/static/write.js"></script>

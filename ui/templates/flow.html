@@ -1,0 +1,23 @@
+{{define "actions"}}
+<form method="post" action="/flows/{{.Data.Flow.ID}}/rename" class="flow-rename">
+  <input name="name" value="{{.Data.Flow.Name}}" aria-label="Flow name" autocomplete="off" required>
+  <button type="submit" class="tb-btn">Rename</button>
+</form>
+<form method="post" action="/flows/{{.Data.Flow.ID}}/delete"
+      onsubmit="return confirm({{if .Data.Docs}}'Figures from this flow are in {{len .Data.Docs}} document(s). Delete the flow anyway? Those figures will stop showing.'{{else}}'Delete this flow?'{{end}})">
+  <button type="submit" class="tb-btn danger">Delete</button>
+</form>
+{{end}}
+
+{{define "content"}}
+{{with .Data}}
+<div class="flow-page">
+  <p class="flow-used">
+    {{if .Docs}}Figures in
+      {{range $i, $d := .Docs}}{{if $i}}, {{end}}<a href="/write/{{$d.ID}}">{{$d.Title}}</a>{{end}}.
+    {{else}}<span class="muted">No figures from this flow are in a document yet. In a document, type <kbd>/</kbd> and choose <strong>Figure from a flow</strong>.</span>{{end}}
+  </p>
+  <iframe class="flow-frame" src="/nagare/?flow={{.Flow.ID}}" title="Flow canvas: {{.Flow.Name}}"></iframe>
+</div>
+{{end}}
+{{end}}
