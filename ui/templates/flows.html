@@ -1,0 +1,41 @@
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>Flows</h2>
+  <p class="muted">Pipelines of your own Python functions, wired together as nodes. Put a node’s figure in a document and it stays linked to its flow: it follows the flow as you change it, or stays pinned to the version you chose.</p>
+</hgroup>
+
+<form method="post" action="/flows" class="flow-new" hx-boost="false">
+  <input name="name" placeholder="Name, such as “RNA-seq QC”" autocomplete="off" aria-label="Name of the new flow">
+  <button type="submit">New flow</button>
+</form>
+
+{{if .Flows}}
+<table class="flow-list">
+  <thead><tr><th>Flow</th><th>Nodes</th><th>Versions</th><th>Edited</th></tr></thead>
+  <tbody>
+  {{range .Flows}}
+  <tr>
+    <td><a href="/flows/{{.ID}}" hx-boost="false">{{.Name}}</a></td>
+    <td>{{.Nodes}}</td>
+    <td>{{if .Versions}}{{.Versions}}{{else}}<span class="muted">none pinned</span>{{end}}</td>
+    <td><small class="muted">{{.UpdatedAt}}</small></td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}
+<p class="muted">No flows yet.</p>
+{{end}}
+
+<section class="flow-help">
+  <h4>How flows work</h4>
+  <ul>
+    <li>Every public function in a <code>.py</code> file in <code>{{.Nodes}}</code> is a node. Its type hints decide the node: <code>int</code>, <code>float</code>, <code>bool</code>, <code>str</code> and <code>Literal[…]</code> parameters become settings, anything else (a <code>DataFrame</code>, a <code>Figure</code>) a socket. Edit a function and the nodes using it run again.</li>
+    <li>In a document, type <kbd>/</kbd> and choose <strong>Figure from a flow</strong>, then select a node that draws a figure. The figure follows the flow: change a setting and it is redrawn.</li>
+    <li>Click a figure to open its flow beside the document. <strong>Pin</strong> freezes the flow as it is and keeps that figure; if the flow changes later, the figure says so, and <strong>Update</strong> moves the pin.</li>
+    <li>Flow runs your functions with the Python on your PATH (3.10 or later), which needs whatever packages they import. nagare starts the first time it is needed and stops with kenkyu.</li>
+  </ul>
+</section>
+{{end}}
+{{end}}

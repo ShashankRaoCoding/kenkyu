@@ -408,3 +408,71 @@ button.tb-btn.findings:disabled { color: var(--pico-muted-color); cursor: defaul
 .count-hits .kw { display: inline-block; padding: 0 .4rem; margin-right: .3rem; border-radius: .25rem;
   background: color-mix(in srgb, var(--pico-primary) 14%, transparent); }
 .count-delete { display: block; margin-top: 2rem; }
+
+/* ---------- Flows ---------- */
+.flow-new { display: flex; gap: .5rem; align-items: center; margin: 1rem 0 1.5rem; }
+.flow-new input { flex: 1; margin: 0; }
+.flow-new button { width: auto; margin: 0; white-space: nowrap; }
+.flow-list td, .flow-list th { padding: .4rem .6rem; }
+.flow-help { margin-top: 2.5rem; font-size: .92rem; }
+.flow-help h4 { font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pico-muted-color); }
+.flow-help li { margin-bottom: .5rem; }
+
+/* One flow, full width: the canvas fills the page under the top bar. */
+main.bleed { max-width: none; padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.flow-page { display: flex; flex-direction: column; flex: 1; min-height: calc(100vh - 2.75rem); }
+.flow-used { margin: 0; padding: .45rem 1rem; font-size: .85rem; border-bottom: 1px solid var(--k-line); }
+.flow-frame { flex: 1; width: 100%; border: 0; display: block; min-height: 30rem; }
+.flow-rename { display: flex; gap: .25rem; align-items: center; margin: 0; }
+.flow-rename input { margin: 0; height: 1.9rem; padding: .1rem .5rem; font-size: .85rem; width: 14rem; }
+.topbar-actions form { margin: 0; }
+button.tb-btn.danger:hover { color: var(--k-contradicts); }
+
+/* The Flow panel on the Write page: opens beside the document when a
+   figure is clicked (or a figure is being added), and closes again. */
+:root { --fp-w: min(52vw, 60rem); }
+.flow-panel {
+  position: fixed; z-index: 12; top: 0; right: 0; bottom: 0; width: var(--fp-w);
+  display: flex; flex-direction: column;
+  background: var(--pico-background-color); border-left: 1px solid var(--k-line);
+  box-shadow: -.5rem 0 1.5rem rgba(40, 30, 15, .08);
+}
+.flow-panel[hidden] { display: none; }
+html.flow-open .main-col { margin-right: var(--fp-w); }
+html.flow-open .write { grid-template-columns: minmax(0, 1fr); }
+html.flow-open .write-side { display: none; }
+.fp-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 1; }
+.fp-resize:hover, .fp-resize.dragging { background: color-mix(in srgb, var(--k-seal) 30%, transparent); }
+html.fp-dragging, html.fp-dragging * { cursor: col-resize !important; user-select: none; }
+html.fp-dragging .fp-frame { pointer-events: none; }
+.fp-head { display: flex; align-items: baseline; gap: .6rem; padding: .7rem 1rem .4rem; }
+.fp-kicker { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--k-seal); }
+.fp-name { font-family: var(--k-serif); font-size: 1.15rem; font-weight: 600; color: var(--k-text); text-decoration: none;
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-name:hover { text-decoration: underline; }
+.fp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: 0 1rem .65rem; font-size: .85rem; border-bottom: 1px solid var(--k-line); }
+.fp-bar:empty { display: none; }
+.fp-bar .fp-state { flex: 1 1 14rem; min-width: 0; }
+.fp-bar .fp-state strong { font-weight: 600; }
+.fp-bar .fp-warn { color: var(--k-partial); font-weight: 600; }
+.fp-bar .fp-err { color: var(--k-contradicts); }
+.fp-bar .fp-pinned { color: var(--k-seal); }
+.fp-bar button { width: auto; margin: 0; padding: .2rem .7rem; font-size: .82rem; }
+.fp-bar button.secondary { background: none; color: var(--k-text); border-color: var(--k-line); }
+.fp-bar button.secondary:hover { border-color: var(--pico-primary); color: var(--pico-primary); }
+.fp-pick { padding: .75rem 1rem; overflow: auto; }
+.fp-flows { list-style: none; padding: 0; margin: 0 0 1rem; }
+.fp-flows li { list-style: none; margin: 0; }
+.fp-flows button {
+  display: flex; justify-content: space-between; align-items: baseline; width: 100%; margin: 0 0 .3rem; padding: .45rem .7rem;
+  text-align: left; font-size: .92rem; background: var(--pico-card-background-color); color: var(--k-text);
+  border: 1px solid var(--k-line); border-radius: .35rem;
+}
+.fp-flows button:hover { border-color: var(--pico-primary); }
+.fp-flows small { color: var(--pico-muted-color); }
+.fp-new input { margin: 0; }
+.fp-frame { flex: 1; width: 100%; border: 0; display: block; min-height: 0; }
+@media (max-width: 900px) {
+  :root { --fp-w: 100vw; }
+  html.flow-open .main-col { margin-right: 0; }
+}

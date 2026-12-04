@@ -107,6 +107,98 @@ class ImageWidget extends WidgetType {
   ignoreEvent() { return false; }
 }
 
+// ---------- figures from flows ----------
+
+// A figure drawn from a node of a flow, linked the way a symlink is:
+// /fig/3/7.png follows flow 3 as it changes; /fig/3@2/7.png is pinned to
+// its frozen version 2.
+export const FIG_URL = /^\/fig\/(\d+)(?:@(\d+))?\/(\w+)\.png$/;
+
+export function parseFigure(url) {
+  const m = FIG_URL.exec(url || "");
+  return m && { url, flow: +m[1], version: m[2] ? +m[2] : 0, node: m[3] };
+}
+
+export function figureURL(flow, node, version) {
+  return `/fig/${flow}${version ? "@" + version : ""}/${node}.png`;
+}
+
+let figRev = 0; // bumped to make figures that follow a flow load again
+const figStatus = new Map(); // url -> last status, so redraws don't flicker
+
+function captionText(st, fig) {
+  if (!st) return { name: "Flow " + fig.flow, mode: "", warn: "" };
+  if (st.missing === "flow") return { name: `Flow ${fig.flow}`, mode: "", warn: "This flow was deleted." };
+  const name = st.name + (st.title ? " · " + st.title : "");
+  const mode = fig.version ? `pinned to version ${fig.version}` : "follows the flow";
+  let warn = "";
+  if (st.missing === "version") warn = `Version ${fig.version} no longer exists.`;
+  else if (st.missing === "node") warn = `Node ${fig.node} is not in the flow${fig.version ? " at this version" : ""}.`;
+  else if (st.changed) warn = `The flow has changed since version ${fig.version}.`;
+  else if (st.stale) warn = "Out of date: the flow changed and redrawing failed.";
+  else if (st.error && !st.drawn) warn = st.error;
+  return { name, mode, warn, error: st.error };
+}
+
+class FigureWidget extends WidgetType {
+  constructor(fig, alt) { super(); this.fig = fig; this.alt = alt; this.rev = figRev; }
+  eq(o) { return o.fig.url === this.fig.url && o.alt === this.alt && o.rev === this.rev; }
+  toDOM(view) {
+    const { fig } = this;
+    const wrap = document.createElement("span");
+    wrap.className = "cm-image cm-figure";
+    wrap.dataset.figure = fig.url;
+    wrap.title = "Click to open the flow";
+    const img = document.createElement("img");
+    img.alt = this.alt;
+    img.draggable = false;
+    const cap = document.createElement("span");
+    cap.className = "cm-fig-cap";
+    const show = (st) => {
+      const c = captionText(st, fig);
+      cap.replaceChildren();
+      const name = document.createElement("span");
+      name.className = "cm-fig-name";
+      name.textContent = c.name;
+      cap.append(name);
+      if (c.mode) {
+        const mode = document.createElement("span");
+        mode.className = "cm-fig-mode" + (fig.version ? " pinned" : "");
+        mode.textContent = c.mode;
+        cap.append(mode);
+      }
+      if (c.warn) {
+        const warn = document.createElement("span");
+        warn.className = "cm-fig-warn";
+        warn.textContent = c.warn;
+        cap.append(warn);
+      }
+      wrap.classList.toggle("cm-fig-attention", !!c.warn);
+      view.requestMeasure();
+    };
+    const status = async () => {
+      try {
+        const res = await fetch(fig.url.replace(/\.png$/, ".json"), { cache: "no-store" });
+        const st = await res.json();
+        figStatus.set(fig.url, st);
+        show(st);
+      } catch { /* kenkyu stopped */ }
+    };
+    show(figStatus.get(fig.url));
+    img.onload = () => { wrap.classList.remove("cm-image-missing"); view.requestMeasure(); status(); };
+    img.onerror = () => { wrap.classList.add("cm-image-missing"); view.requestMeasure(); status(); };
+    // Drawing a figure can take a while the first time (nagare starts and
+    // runs the flow); the caption says so meanwhile.
+    if (!figStatus.has(fig.url)) {
+      cap.textContent = "Drawing the figure…";
+    }
+    img.src = fig.url + (fig.version ? "" : "?r=" + this.rev);
+    wrap.append(img, cap);
+    return wrap;
+  }
+  ignoreEvent() { return false; }
+}
+
 // Markdown for an uploaded image; the file name, less its extension, is the alt text.
 export function imageMarkdown(name, url) {
   const alt = (name || "image").replace(/\.[a-z0-9]+$/i, "").replace(/[\[\]\\]/g, "").trim() || "image";
@@ -152,7 +244,8 @@ function buildDecorations(view, papers) {
         if (name === "Image") {
           const m = IMAGE_SRC.exec(state.doc.sliceString(node.from, node.to));
           if (m) {
-            const w = new ImageWidget(m[2], m[1]);
+            const fig = parseFigure(m[2]);
+            const w = fig ? new FigureWidget(fig, m[1]) : new ImageWidget(m[2], m[1]);
             lineClass(node.from, "cm-imgline");
             // Editing it: show the Markdown and the picture below it.
             if (touches(sel, node.from, node.to)) out.push(Decoration.widget({ widget: w, side: 1 }).range(node.to));
@@ -337,6 +430,18 @@ const theme = EditorView.theme({
     display: "block", maxWidth: "100%", maxHeight: "32rem", borderRadius: ".3rem",
     border: "1px solid var(--pico-muted-border-color)",
   },
+  ".cm-figure": { cursor: "pointer", width: "fit-content", maxWidth: "100%" },
+  ".cm-figure img": { background: "#fff" },
+  ".cm-figure:hover img": { borderColor: "var(--k-seal, #b8402c)" },
+  ".cm-figure.cm-image-missing img": { display: "none" },
+  ".cm-fig-cap": {
+    display: "flex", flexWrap: "wrap", gap: ".2rem .6rem", alignItems: "baseline", marginTop: ".3rem",
+    fontFamily: "var(--pico-font-family)", fontSize: ".78rem", lineHeight: "1.35", color: "var(--pico-muted-color)",
+  },
+  ".cm-fig-name": { fontWeight: "600", color: "var(--pico-color)" },
+  ".cm-fig-mode": { letterSpacing: ".02em" },
+  ".cm-fig-mode.pinned": { color: "var(--k-seal, #b8402c)" },
+  ".cm-fig-warn": { color: "var(--k-partial, #a6741f)", fontWeight: "600" },
   ".cm-image-missing": {
     fontFamily: "var(--pico-font-family)", fontSize: ".85rem", color: "var(--k-contradicts, #b23a3a)",
   },
@@ -426,6 +531,7 @@ const SLASH = [
   { label: "Quote", detail: ">", prefix: "> " },
   { label: "Citation", detail: "[@citekey]", cite: true },
   { label: "Image", detail: "upload a picture", image: true },
+  { label: "Figure from a flow", detail: "linked to a flow", figure: true },
   { label: "Code block", detail: "```", block: "```\n", after: "\n```", },
   { label: "Divider", detail: "---", block: "---\n", after: "" },
 ];
@@ -438,6 +544,12 @@ function applySlash(cmd) {
     if (cmd.image) {
       view.dispatch({ changes: { from: start, to }, selection: { anchor: start } });
       pickImages(view);
+      return;
+    }
+    if (cmd.figure) {
+      view.dispatch({ changes: { from: start, to }, selection: { anchor: start } });
+      const pick = figurePickers.get(view);
+      if (pick) pick(start);
       return;
     }
     if (cmd.cite) {
@@ -487,6 +599,7 @@ function slashCompletion(ctx) {
 // ---------- adding images: paste, drop, /Image ----------
 
 const uploaders = new WeakMap(); // view -> opts.uploadImage
+const figurePickers = new WeakMap(); // view -> opts.pickFigure
 
 // Uploads the images and writes each on its own line at pos (default: the
 // cursor). Other files are ignored.
@@ -695,7 +808,13 @@ export function mount(parent, opts) {
             insertImages(view, ev.dataTransfer.files, pos ?? undefined);
             return true;
           },
-          mousedown(ev) {
+          mousedown(ev, view) {
+            const f = ev.target.closest && ev.target.closest(".cm-figure");
+            if (f && opts.onFigureClick && ev.button === 0) {
+              ev.preventDefault();
+              opts.onFigureClick(parseFigure(f.dataset.figure), view.posAtDOM(f));
+              return true;
+            }
             const k = ev.target.closest && ev.target.closest(".cm-cite-key");
             if (!k) return false;
             ev.preventDefault();
@@ -720,6 +839,18 @@ export function mount(parent, opts) {
   });
 
   if (opts.uploadImage) uploaders.set(view, opts.uploadImage);
+  if (opts.pickFigure) figurePickers.set(view, opts.pickFigure);
+
+  // The figure link (url) nearest to pos: [from, to] of the URL in the text.
+  const findFigure = (url, near) => {
+    const text = view.state.doc.toString();
+    let best = null;
+    for (let i = text.indexOf("](" + url); i >= 0; i = text.indexOf("](" + url, i + 1)) {
+      const at = i + 2;
+      if (!best || Math.abs(at - near) < Math.abs(best[0] - near)) best = [at, at + url.length];
+    }
+    return best;
+  };
 
   return {
     view,
@@ -762,7 +893,34 @@ export function mount(parent, opts) {
     // Move to the next finding and show it.
     nextFinding() { view.focus(); nextDiagnostic(view); },
     text() { return view.state.doc.toString(); },
+    // Load figures that follow a flow again (the flow changed).
+    refreshFigures() {
+      figRev++;
+      view.dispatch({ effects: refresh.of(null) });
+    },
+    // Forget what figures' captions said and ask again.
+    recheckFigures() { figStatus.clear(); this.refreshFigures(); },
+    // Point the figure link nearest pos at a new URL (pin, unpin, update).
+    // Returns the new position of the link, or -1.
+    relinkFigure(oldURL, newURL, pos) {
+      const r = findFigure(oldURL, pos ?? 0);
+      if (!r) return -1;
+      view.dispatch({ changes: { from: r[0], to: r[1], insert: newURL } });
+      return r[0];
+    },
+    // Write a figure on its own line at pos (default: the cursor).
+    insertFigure(alt, url, pos) {
+      const { state } = view;
+      const at = Math.min(pos ?? state.selection.main.head, state.doc.length);
+      const line = state.doc.lineAt(at);
+      const before = at > line.from ? "\n\n" : "";
+      const after = at < line.to ? "\n\n" : "";
+      const md = `![${(alt || "Figure").replace(/[\[\]\\]/g, "").trim() || "Figure"}](${url})`;
+      const text = before + md + after;
+      view.dispatch({ changes: { from: at, insert: text }, selection: { anchor: at + text.length - after.length }, scrollIntoView: true });
+      return at + before.length;
+    },
   };
 }
 
-window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts, imageMarkdown, citedSentences };
+window.KenkyuEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts, imageMarkdown, citedSentences, parseFigure, figureURL };

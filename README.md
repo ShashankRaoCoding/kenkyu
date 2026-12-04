@@ -84,6 +84,17 @@ What is searched:
 
 `--include-title` adds titles. Papers with nothing to search are left out of the total, and the "Text searched" line says how many were searched each way. PubMed returns at most 10,000 papers per query (`--max` to read fewer).
 
+### Flows: figures linked to your analysis
+
+**Flows** (under **Tools**) are pipelines of your own Python functions, wired together as nodes on a canvas: kenkyu comes with [nagare](nagare/), its node editor. A figure from a flow goes into a document as a link, the way a symlink points at a file, so the figure in your draft stays tied to the analysis that made it.
+
+- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENKYU_NODES`, else `kenkyu-nodes` beside the library. The first time it is needed kenkyu makes it, with nagare's RNA-seq demo inside.
+- **Add a figure.** In a document, type `/` and choose **Figure from a flow**. Pick a flow (or start one), select the node that draws the figure, and press **Insert figure**. The document gets `![Volcano plot](/fig/3/7.png)`: node 7 of flow 3.
+- **Follow or pin.** A figure like that *follows the flow*: change a setting, a link or the code of a function it uses, and it is redrawn. Click the figure to open its flow beside the document, and **Pin** freezes the flow as it is: the link becomes `/fig/3@2/7.png`, version 2, and that figure is kept however the flow changes. Pinning is per figure. When a pinned figure's flow has changed since, its caption says so; **Update pin** moves it to the flow as it is now, and **Follow the flow** unpins it.
+- **Caption.** Under each figure the editor shows the flow and node it comes from, whether it follows the flow or which version it is pinned to, and any warning: the flow changed, the node is gone, or the figure could not be redrawn (with nagare's error).
+- **Python.** Flow runs your functions with `python3` on your PATH (3.10 or later; `--python` or `$KENKYU_PYTHON` to choose another), which needs whatever your functions import. nagare's own code is inside the kenkyu binary and needs nothing else. It starts the first time a flow is opened or a figure has to be drawn, and stops with kenkyu. Figures already drawn are kept in the library, so opening a document does not start Python unless a figure needs drawing.
+- **Export.** **Download .md** writes full `http://127.0.0.1:7313/fig/…` addresses, like images, so Pandoc can fetch the figures while kenkyu runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kenkyu or nagare.
+
 ### Seed from a finished document
 
 ```sh
@@ -137,6 +148,7 @@ Search is deterministic, so every result can be explained and reproduced.
 | `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search, PubMed records and PMC full text (in memory) |
 | `count/` | Keyword shares in PubMed abstracts or PMC full text (from kazu) |
 | `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
+| `nagare/` | nagare, the node editor behind Flows: the Python package (`nagare/nagare`, embedded in the binary), its tests and demo, and `runtime.go`, which unpacks it, starts it and serves its canvas at `/nagare/` |
 
 `store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 

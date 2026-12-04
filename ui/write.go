@@ -184,6 +184,7 @@ func (u *UI) downloadDocument(w http.ResponseWriter, r *http.Request) {
 	}
 	// Full addresses, so Pandoc can fetch the pictures while kenkyu runs.
 	body = strings.ReplaceAll(body, "](/images/", "](http://"+r.Host+"/images/")
+	body = strings.ReplaceAll(body, "](/fig/", "](http://"+r.Host+"/fig/")
 	fmt.Fprint(w, body)
 }
 
