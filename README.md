@@ -12,7 +12,7 @@ Unlike traditional citation managers that organise *papers*, kenkyu organises *c
 ```sh
 go mod tidy          # first time: fetches modernc.org/sqlite (pure Go, no cgo)
 go build
-./kenkyu --open      # serves http://127.0.0.1:7313 and opens it
+./kenkyu --open      # serves http://127.0.0.1:8406 and opens it
 ```
 
 It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three features go online, and only when you use them: adding a paper from a link, looking for evidence against a claim, and counting keywords in PubMed. All three share one PubMed client and keep together within NCBI's rate limit (3 requests a second, or 10 with an API key). NCBI asks heavy users for an email and a key: set `$NCBI_EMAIL` and `$NCBI_API_KEY`. The whole library is one SQLite file: `--db FILE`, else `$KENKYU_DB`, else `./kenkyu.db`.
@@ -36,7 +36,7 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three 
    - Finish a sentence and the claims that back it appear beside it. Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
    - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
    - **Import .docx** on **Write** turns a Word draft into a new document: headings, lists, quotes, bold and italics carry over. Mendeley Desktop, Mendeley Cite and Zotero citations, and typed ones such as `(Smith et al., 2020)`, become `[@Smith2020]` when every paper they cite is in the library (import the .bib first); the rest keep their text and are listed after the import. The reference list and any table of contents are left out, since Write builds its own reference list. Tables come in as plain paragraphs; footnotes and images are not imported.
-   - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kenkyu keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:7313/images/…` addresses, so Pandoc can fetch the pictures while kenkyu is running. Image links to the web work too.
+   - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kenkyu keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:8406/images/…` addresses, so Pandoc can fetch the pictures while kenkyu is running. Image links to the web work too.
    - Every heading shows how many words its section holds, counting the subsections under it. Citations, code and the heading itself are left out.
    - Type `/` at the start of a line or after a space for blocks: headings, lists, to-dos, quotes, code, a divider, a citation or an image.
    - **Argument checks** read every cited sentence against your claim library as you write, and underline what does not hold up. Hover an underline for the reason; the top bar counts them, and clicking the count (or **F8**) goes to the next one.
@@ -86,14 +86,14 @@ What is searched:
 
 ### Flows: figures linked to your analysis
 
-**Flows** (under **Tools**) are pipelines of your own Python functions, wired together as nodes on a canvas: kenkyu comes with [nagare](nagare/), its node editor. A figure from a flow goes into a document as a link, the way a symlink points at a file, so the figure in your draft stays tied to the analysis that made it.
+**Flows** (under **Tools**) are pipelines of your own Python functions, wired together as nodes on a canvas in nagare, the node editor for Python functions, installed on the same machine. A figure from a flow goes into a document as a link, the way a symlink points at a file, so the figure in your draft stays tied to the analysis that made it.
 
-- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENKYU_NODES`, else `kenkyu-nodes` beside the library. The first time it is needed kenkyu makes it, with nagare's RNA-seq demo inside.
+- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENKYU_NODES`, else `kenkyu-nodes` beside the library. kenkyu makes it, empty, the first time it starts nagare.
 - **Add a figure.** In a document, type `/` and choose **Figure from a flow**. Pick a flow (or start one), select the node that draws the figure, and press **Insert figure**. The document gets `![Volcano plot](/fig/3/7.png)`: node 7 of flow 3.
 - **Follow or pin.** A figure like that *follows the flow*: change a setting, a link or the code of a function it uses, and it is redrawn. Click the figure to open its flow beside the document, and **Pin** freezes the flow as it is: the link becomes `/fig/3@2/7.png`, version 2, and that figure is kept however the flow changes. Pinning is per figure. When a pinned figure's flow has changed since, its caption says so; **Update pin** moves it to the flow as it is now, and **Follow the flow** unpins it.
 - **Caption.** Under each figure the editor shows the flow and node it comes from, whether it follows the flow or which version it is pinned to, and any warning: the flow changed, the node is gone, or the figure could not be redrawn (with nagare's error).
-- **Python.** Flow runs your functions with `python3` on your PATH (3.10 or later; `--python` or `$KENKYU_PYTHON` to choose another), which needs whatever your functions import. nagare's own code is inside the kenkyu binary and needs nothing else. It starts the first time a flow is opened or a figure has to be drawn, and stops with kenkyu. Figures already drawn are kept in the library, so opening a document does not start Python unless a figure needs drawing.
-- **Export.** **Download .md** writes full `http://127.0.0.1:7313/fig/…` addresses, like images, so Pandoc can fetch the figures while kenkyu runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kenkyu or nagare.
+- **nagare.** Flow needs nagare 0.2 or later installed where kenkyu runs (`pip install` its folder), with whatever packages your functions import. nagare listens on `127.0.0.1:8650` (`--nagare-port`). If a nagare is already running there, kenkyu uses it, with that nagare's own nodes folder; otherwise kenkyu starts one the first time a flow is opened or a figure has to be drawn, runs it as `nagare` (else `python3 -m nagare`; `--nagare` or `$KENKYU_NAGARE` to choose the command), and stops it with kenkyu. Figures already drawn are kept in the library, so opening a document does not start nagare unless a figure needs drawing.
+- **Export.** **Download .md** writes full `http://127.0.0.1:8406/fig/…` addresses, like images, so Pandoc can fetch the figures while kenkyu runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kenkyu or nagare.
 
 ### Seed from a finished document
 
@@ -148,7 +148,7 @@ Search is deterministic, so every result can be explained and reproduced.
 | `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search, PubMed records and PMC full text (in memory) |
 | `count/` | Keyword shares in PubMed abstracts or PMC full text (from kazu) |
 | `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
-| `nagare/` | nagare, the node editor behind Flows: the Python package (`nagare/nagare`, embedded in the binary), its tests and demo, and `runtime.go`, which unpacks it, starts it and serves its canvas at `/nagare/` |
+| `flow/` | The link to the installed nagare behind Flows: finds or starts it on port 8650, serves its canvas at `/nagare/` and asks it to draw figures |
 
 `store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 

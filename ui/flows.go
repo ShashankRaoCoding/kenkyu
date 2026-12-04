@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ShashankRaoCoding/kenkyu/nagare"
+	"github.com/ShashankRaoCoding/kenkyu/flow"
 	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
@@ -32,7 +32,7 @@ import (
 const FigureDPI = 200
 
 // UseFlow turns on Flow, with nagare run by rt.
-func (u *UI) UseFlow(rt *nagare.Runtime) { u.flow = rt }
+func (u *UI) UseFlow(rt *flow.Runtime) { u.flow = rt }
 
 // figErrors remembers why a figure could not be drawn, for its caption.
 type figErrors struct {
@@ -78,8 +78,9 @@ func wantsJSON(r *http.Request) bool {
 // ---------- pages ----------
 
 type flowsData struct {
-	Flows []store.Flow
-	Nodes string // the folder of node functions
+	Flows   []store.Flow
+	Nodes   string // the folder of node functions
+	Address string // where nagare listens
 }
 
 func (u *UI) flowsPage(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +91,8 @@ func (u *UI) flowsPage(w http.ResponseWriter, r *http.Request) {
 	}
 	d := flowsData{Flows: fs}
 	if u.flow != nil {
-		d.Nodes = u.flow.Nodes
+		d.Nodes = u.flow.Folder()
+		d.Address = u.flow.Address()
 	}
 	u.render(w, r, "flows", "flows", "Flows", d)
 }

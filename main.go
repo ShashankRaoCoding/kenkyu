@@ -22,8 +22,8 @@ import (
 	"github.com/ShashankRaoCoding/kenkyu/challenge"
 	"github.com/ShashankRaoCoding/kenkyu/count"
 	"github.com/ShashankRaoCoding/kenkyu/eval"
+	"github.com/ShashankRaoCoding/kenkyu/flow"
 	"github.com/ShashankRaoCoding/kenkyu/lookup"
-	"github.com/ShashankRaoCoding/kenkyu/nagare"
 	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 	"github.com/ShashankRaoCoding/kenkyu/search"
 	"github.com/ShashankRaoCoding/kenkyu/seed"
@@ -36,7 +36,8 @@ const usage = `kenkyu — write the sentence, find the citation.
 
 Usage:
   kenkyu [serve]  [--db FILE] [--addr HOST:PORT] [--open]   start the browser UI (default)
-                  [--nodes DIR] [--python PYTHON]           Flow's Python functions and interpreter
+                  [--nodes DIR] [--nagare CMD] [--nagare-port 8650]
+                                                            Flow: node functions, and the installed nagare
   kenkyu import   [--db FILE] library.bib                   import or update papers from a Mendeley .bib
   kenkyu add      [--db FILE] [--key KEY] [--dry-run] LINK...
                                                             add papers from DOIs or links (doi.org, journal,
@@ -131,10 +132,11 @@ func open(path string) (*store.Store, error) {
 
 func serve(args []string) error {
 	fs, db := flags("serve")
-	addr := fs.String("addr", "127.0.0.1:7313", "listen address (use 127.0.0.1:0 for any free port)")
+	addr := fs.String("addr", "127.0.0.1:8406", "listen address (use 127.0.0.1:0 for any free port)")
 	openBrowser := fs.Bool("open", true, "open the UI in a browser")
 	nodes := fs.String("nodes", "", "folder of Python functions for Flow (default: $KENKYU_NODES, else kenkyu-nodes beside the library)")
-	python := fs.String("python", "", "Python for Flow (default: $KENKYU_PYTHON, else python3)")
+	nagareCmd := fs.String("nagare", "", "command that runs nagare (default: $KENKYU_NAGARE, else nagare, else python3 -m nagare)")
+	nagarePort := fs.Int("nagare-port", flow.DefaultPort, "port nagare listens on; a nagare already there is used")
 	parse(fs, args)
 	if *nodes == "" {
 		*nodes = os.Getenv("KENKYU_NODES")
@@ -160,9 +162,10 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	// Flow: nagare starts the first time a flow or a figure needs it, and
-	// stops with kenkyu.
-	rt := &nagare.Runtime{Python: *python, Nodes: *nodes, Logger: s.Logger}
+	// Flow: the installed nagare, on its own port. kenkyu uses a nagare
+	// already running there, or starts one the first time a flow or a
+	// figure needs it and stops it on exit.
+	rt := &flow.Runtime{Command: *nagareCmd, Port: *nagarePort, Nodes: *nodes, Logger: s.Logger}
 	defer rt.Stop()
 	u.UseFlow(rt)
 	u.Routes(s)

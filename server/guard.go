@@ -17,7 +17,7 @@ import (
 //     addresses are accepted as Host. Rebinding always needs a domain name,
 //     so this still allows --addr on a LAN IP or 0.0.0.0.
 //   - Cross-site requests: an HTML form on any site can POST to
-//     127.0.0.1:7313/claims/1/delete without JavaScript and without a CORS
+//     127.0.0.1:8406/claims/1/delete without JavaScript and without a CORS
 //     preflight. Requests that change things (anything but GET, HEAD and
 //     OPTIONS) are refused when the browser says they came from another
 //     site, by Sec-Fetch-Site or by an Origin that is not this server.
