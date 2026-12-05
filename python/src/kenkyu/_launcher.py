@@ -5,12 +5,15 @@ first run of each version downloads anything.
 """
 
 import hashlib
+import http.client
 import os
 import platform
 import stat
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -18,6 +21,7 @@ from ._version import TAG
 
 REPO = "ShashankRaoCoding/kenkyu"
 BASE = "https://github.com/%s/releases/download/%s" % (REPO, TAG)
+_DOWNLOAD_ATTEMPTS = 3
 
 _OS = {"windows": "windows", "darwin": "darwin", "linux": "linux"}
 _ARCH = {
@@ -64,8 +68,28 @@ def bin_dir():
 
 def _fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "kenkyu-installer/" + TAG})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return resp.read()
+    for attempt in range(_DOWNLOAD_ATTEMPTS):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as e:
+            if (
+                e.code not in (429, 500, 502, 503, 504)
+                or attempt + 1 == _DOWNLOAD_ATTEMPTS
+            ):
+                e.close()
+                raise
+            e.close()
+        except (
+            urllib.error.URLError,
+            TimeoutError,
+            ConnectionError,
+            OSError,
+            http.client.HTTPException,
+        ):
+            if attempt + 1 == _DOWNLOAD_ATTEMPTS:
+                raise
+        time.sleep(2**attempt)
 
 
 def _expected_sha256(name):
