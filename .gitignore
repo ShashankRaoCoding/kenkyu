@@ -1,3 +1,11 @@
 ui/editor/node_modules/
 __pycache__/
 .pytest_cache/
+
+# build output and local libraries
+/kenkyu
+/kenkyu.exe
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
