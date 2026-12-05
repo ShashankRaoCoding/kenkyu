@@ -46,9 +46,9 @@ jobs:
           fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
+      # The installer comes from this workflow's commit, not the tag: it only
+      # needs the tag's name (stamped below), and older tags predate python/.
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.tag.outputs.tag }}
 
       - name: Check the release has every binary
         env:
