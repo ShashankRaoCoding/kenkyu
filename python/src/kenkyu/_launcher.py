@@ -75,7 +75,6 @@ def _expected_sha256(name):
         if len(parts) == 2 and parts[1].lstrip("*") == name:
             return parts[0].lower()
     sys.exit("kenkyu: %s is not listed in the %s SHA256SUMS" % (name, TAG))
-CHUNK_SIZE = 65536  # 64 KiB
 
 
 def install():
@@ -89,22 +88,16 @@ def install():
     sys.stderr.write("kenkyu: downloading %s ...\n" % name)
     try:
         want = _expected_sha256(name)
-        resp = _fetch(BASE + "/" + name)
+        data = _fetch(BASE + "/" + name)
     except Exception as e:  # urllib raises several error types
         sys.exit("kenkyu: could not download %s/%s: %s" % (BASE, name, e))
 
     fd, tmp = tempfile.mkstemp(dir=str(dest.parent), prefix=".download-")
-    hasher = hashlib.sha256()
     try:
-        with resp, os.fdopen(fd, "wb") as f:
-            while True:
-                chunk = resp.read(CHUNK_SIZE)
-                if not chunk:
-                    break
-                hasher.update(chunk)
-                f.write(chunk)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
 
-        got = hasher.hexdigest()
+        got = hashlib.sha256(data).hexdigest()
         if got != want:
             sys.exit(
                 "kenkyu: checksum mismatch for %s (got %s, want %s)" % (name, got, want)
@@ -120,6 +113,7 @@ def install():
 
     sys.stderr.write("kenkyu: installed %s\n" % dest)
     return dest
+
 
 def main():
     """Entry point for the `kenkyu` command: run the binary with our arguments."""
