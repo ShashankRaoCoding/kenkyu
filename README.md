@@ -9,6 +9,13 @@ Unlike traditional citation managers that organise *papers*, kenkyu organises *c
 
 ## Install
 
+```
+pip install kenkyu
+kenkyu
+```
+
+The first `kenkyu` run downloads the binary for your system from the matching release, checks it against `SHA256SUMS`, keeps it and starts it. Or download it yourself:
+
 Download the binary for your system from [Releases](https://github.com/ShashankRaoCoding/kenkyu/releases): `windows` (`.exe`), `darwin` (macOS) or `linux`, and `amd64` (Intel/AMD) or `arm64` (Apple Silicon, ARM). Then run it.
 
 - **Windows:** double-click the `.exe`. If SmartScreen warns, choose **More info → Run anyway**.
