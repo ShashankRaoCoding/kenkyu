@@ -16,6 +16,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from tqdm import tqdm
 
 from ._version import TAG
 
@@ -68,7 +69,7 @@ def bin_dir():
 
 def _fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "kenkyu-installer/" + TAG})
-    for attempt in range(_DOWNLOAD_ATTEMPTS):
+    for attempt in tqdm(range(_DOWNLOAD_ATTEMPTS), desc="Downloading"):
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return resp.read()
