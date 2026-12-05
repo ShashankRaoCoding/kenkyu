@@ -7,6 +7,16 @@ A local, LLM-free claim library: annotate papers with the claims they support, t
 Unlike traditional citation managers that organise *papers*, kenkyu organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
 
 
+## Install
+
+Download the binary for your system from [Releases](https://github.com/ShashankRaoCoding/kenkyu/releases): `windows` (`.exe`), `darwin` (macOS) or `linux`, and `amd64` (Intel/AMD) or `arm64` (Apple Silicon, ARM). Then run it.
+
+- **Windows:** double-click the `.exe`. If SmartScreen warns, choose **More info → Run anyway**.
+- **macOS:** `chmod +x kenkyu_*_darwin_*`, then `xattr -d com.apple.quarantine kenkyu_*_darwin_*` so Gatekeeper lets the unsigned binary run.
+- **Linux:** `chmod +x kenkyu_*_linux_*`.
+
+`SHA256SUMS` in each release lets you check the download.
+
 ## Build
 
 ```sh
