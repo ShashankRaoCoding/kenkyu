@@ -1,5 +1,7 @@
 # kenkyu 研究
 
+> Write a sentence. Kenkyu suggests a citation. 
+
 A local, LLM-free claim library: annotate papers with the claims they support, then search those claims while writing.
 
 **Write the sentence, find the citation.**
