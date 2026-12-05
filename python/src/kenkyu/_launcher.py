@@ -21,7 +21,7 @@ from ._version import TAG
 
 REPO = "ShashankRaoCoding/kenkyu"
 BASE = "https://github.com/%s/releases/download/%s" % (REPO, TAG)
-_DOWNLOAD_ATTEMPTS = 3
+_DOWNLOAD_ATTEMPTS = 10
 
 _OS = {"windows": "windows", "darwin": "darwin", "linux": "linux"}
 _ARCH = {
