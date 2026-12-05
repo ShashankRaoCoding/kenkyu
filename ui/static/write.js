@@ -197,7 +197,7 @@
   if (!data.body) ed.view.focus();
 
   // ---------- the Flow panel ----------
-  // A flow's canvas (nagare, served by kenkyu at /nagare/) in a frame beside
+  // A flow's canvas (kenryu, served by kenkyu at /kenryu/) in a frame beside
   // the document. It opens for one figure (to pin it, unpin it or see where
   // it comes from) or to add a figure, and closes again.
   const flowPanel = (() => {
@@ -241,7 +241,7 @@
       }
       st.flow = id;
       st.sel = null;
-      frame.src = `/nagare/?flow=${id}` + (node ? `&node=${encodeURIComponent(node)}` : "");
+      frame.src = `/kenryu/?flow=${id}` + (node ? `&node=${encodeURIComponent(node)}` : "");
     }
 
     // Ask the canvas to save now, so a pin freezes what is on screen.
@@ -405,9 +405,9 @@
     addEventListener("message", (e) => {
       if (e.origin !== location.origin || !e.data || e.source !== frame.contentWindow) return;
       const m = e.data;
-      if (m.type === "nagare:select") { st.sel = m; render(); }
-      if (m.type === "nagare:flushed") { const r = waiting.get(m.id); waiting.delete(m.id); if (r) r(); }
-      if (m.type === "nagare:saved") {
+      if (m.type === "kenryu:select") { st.sel = m; render(); }
+      if (m.type === "kenryu:flushed") { const r = waiting.get(m.id); waiting.delete(m.id); if (r) r(); }
+      if (m.type === "kenryu:saved") {
         // The flow changed: figures that follow it are redrawn once the
         // edits settle, and a pinned figure's caption may now warn.
         clearTimeout(redrawTimer);

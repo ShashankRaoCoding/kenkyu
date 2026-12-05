@@ -187,7 +187,7 @@ class FigureWidget extends WidgetType {
     show(figStatus.get(fig.url));
     img.onload = () => { wrap.classList.remove("cm-image-missing"); view.requestMeasure(); status(); };
     img.onerror = () => { wrap.classList.add("cm-image-missing"); view.requestMeasure(); status(); };
-    // Drawing a figure can take a while the first time (nagare starts and
+    // Drawing a figure can take a while the first time (kenryu starts and
     // runs the flow); the caption says so meanwhile.
     if (!figStatus.has(fig.url)) {
       cap.textContent = "Drawing the figure…";

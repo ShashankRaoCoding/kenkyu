@@ -12,11 +12,11 @@ import (
 	"strings"
 )
 
-// Flows are nagare pipelines kept in the library. A document links to a
+// Flows are kenryu pipelines kept in the library. A document links to a
 // figure in a flow the way a symlink points at a file: by default it
 // follows the flow as it is now, or it can be pinned to a frozen version.
 
-// FlowGraph is the plain graph nagare runs.
+// FlowGraph is the plain graph kenryu runs.
 type FlowGraph struct {
 	Nodes []FlowNode `json:"nodes"`
 	Links []FlowLink `json:"links"`

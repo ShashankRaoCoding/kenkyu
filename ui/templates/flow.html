@@ -17,7 +17,7 @@
       {{range $i, $d := .Docs}}{{if $i}}, {{end}}<a href="/write/{{$d.ID}}">{{$d.Title}}</a>{{end}}.
     {{else}}<span class="muted">No figures from this flow are in a document yet. In a document, type <kbd>/</kbd> and choose <strong>Figure from a flow</strong>.</span>{{end}}
   </p>
-  <iframe class="flow-frame" src="/nagare/?flow={{.Flow.ID}}" title="Flow canvas: {{.Flow.Name}}"></iframe>
+  <iframe class="flow-frame" src="/kenryu/?flow={{.Flow.ID}}" title="Flow canvas: {{.Flow.Name}}"></iframe>
 </div>
 {{end}}
 {{end}}

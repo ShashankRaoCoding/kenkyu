@@ -17,7 +17,7 @@ import (
 	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
-// Flow: nagare pipelines inside kenkyu. A flow is a graph of Python
+// Flow: kenryu pipelines inside kenkyu. A flow is a graph of Python
 // functions kept in the library; a document shows a figure from one of its
 // nodes the way a symlink points at a file:
 //
@@ -31,7 +31,7 @@ import (
 // FigureDPI is the resolution figures are drawn at for documents.
 const FigureDPI = 200
 
-// UseFlow turns on Flow, with nagare run by rt.
+// UseFlow turns on Flow, with kenryu run by rt.
 func (u *UI) UseFlow(rt *flow.Runtime) { u.flow = rt }
 
 // figErrors remembers why a figure could not be drawn, for its caption.
@@ -80,7 +80,7 @@ func wantsJSON(r *http.Request) bool {
 type flowsData struct {
 	Flows   []store.Flow
 	Nodes   string // the folder of node functions
-	Address string // where nagare listens
+	Address string // where kenryu listens
 }
 
 func (u *UI) flowsPage(w http.ResponseWriter, r *http.Request) {
@@ -168,7 +168,7 @@ func (u *UI) deleteFlow(w http.ResponseWriter, r *http.Request) {
 
 // ---------- the canvas's graph ----------
 
-// flowGraph is what nagare's canvas loads when kenkyu opens it.
+// flowGraph is what kenryu's canvas loads when kenkyu opens it.
 func (u *UI) flowGraph(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {
@@ -372,7 +372,7 @@ func (u *UI) drawFigure(ctx context.Context, id int64, version int, node string)
 	graph := g.JSON()
 	stored, serr := u.st.FlowFigure(id, 0, node)
 	if serr == nil && stored.Hash == f.Hash {
-		// Same graph. If nagare is running anyway, ask (from its cache)
+		// Same graph. If kenryu is running anyway, ask (from its cache)
 		// whether the functions behind the node changed; if it is not,
 		// don't start Python just to show a figure.
 		nk, ok := u.flow.Key(ctx, graph, node)
@@ -408,7 +408,7 @@ type figStatus struct {
 	Stale   bool   `json:"stale"`
 	Drawn   string `json:"drawn,omitempty"`
 	Error   string `json:"error,omitempty"`
-	Running bool   `json:"running"` // nagare is running
+	Running bool   `json:"running"` // kenryu is running
 }
 
 func (u *UI) figureStatus(id int64, version int, node string) figStatus {
@@ -451,7 +451,7 @@ func (u *UI) figureStatus(id int64, version int, node string) figStatus {
 }
 
 // nodeTitle is the node's title on the canvas, or, when it has the default
-// title (which the canvas doesn't store), the one nagare gives its function:
+// title (which the canvas doesn't store), the one kenryu gives its function:
 // rnaseq.volcano_plot is "Volcano plot".
 func nodeTitle(f store.Flow, n store.FlowNode) string {
 	if t := f.NodeTitles()[n.ID]; t != "" {

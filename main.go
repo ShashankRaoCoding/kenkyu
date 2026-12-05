@@ -36,8 +36,8 @@ const usage = `kenkyu — write the sentence, find the citation.
 
 Usage:
   kenkyu [serve]  [--db FILE] [--addr HOST:PORT] [--open]   start the browser UI (default)
-                  [--nodes DIR] [--nagare CMD] [--nagare-port 8650]
-                                                            Flow: node functions, and the installed nagare
+                  [--nodes DIR] [--kenryu CMD] [--kenryu-port 8650]
+                                                            Flow: node functions, and the installed kenryu
   kenkyu import   [--db FILE] library.bib                   import or update papers from a Mendeley .bib
   kenkyu add      [--db FILE] [--key KEY] [--dry-run] LINK...
                                                             add papers from DOIs or links (doi.org, journal,
@@ -135,8 +135,8 @@ func serve(args []string) error {
 	addr := fs.String("addr", "127.0.0.1:8406", "listen address (use 127.0.0.1:0 for any free port)")
 	openBrowser := fs.Bool("open", true, "open the UI in a browser")
 	nodes := fs.String("nodes", "", "folder of Python functions for Flow (default: $KENKYU_NODES, else kenkyu-nodes beside the library)")
-	nagareCmd := fs.String("nagare", "", "command that runs nagare (default: $KENKYU_NAGARE, else nagare, else python3 -m nagare)")
-	nagarePort := fs.Int("nagare-port", flow.DefaultPort, "port nagare listens on; a nagare already there is used")
+	kenryuCmd := fs.String("kenryu", "", "command that runs kenryu (default: $KENKYU_KENRYU, else kenryu, else python3 -m kenryu)")
+	kenryuPort := fs.Int("kenryu-port", flow.DefaultPort, "port kenryu listens on; a kenryu already there is used")
 	parse(fs, args)
 	if *nodes == "" {
 		*nodes = os.Getenv("KENKYU_NODES")
@@ -162,10 +162,10 @@ func serve(args []string) error {
 	if err != nil {
 		return err
 	}
-	// Flow: the installed nagare, on its own port. kenkyu uses a nagare
+	// Flow: the installed kenryu, on its own port. kenkyu uses a kenryu
 	// already running there, or starts one the first time a flow or a
 	// figure needs it and stops it on exit.
-	rt := &flow.Runtime{Command: *nagareCmd, Port: *nagarePort, Nodes: *nodes, Logger: s.Logger}
+	rt := &flow.Runtime{Command: *kenryuCmd, Port: *kenryuPort, Nodes: *nodes, Logger: s.Logger}
 	defer rt.Stop()
 	u.UseFlow(rt)
 	u.Routes(s)

@@ -88,8 +88,8 @@ CREATE TABLE IF NOT EXISTS count_runs (
     finished_at   TEXT NOT NULL DEFAULT ''
 );
 
--- Flows: nagare pipelines kept in the library, drawn into documents as
--- figures. graph is the plain graph nagare runs (nodes, settings, links);
+-- Flows: kenryu pipelines kept in the library, drawn into documents as
+-- figures. graph is the plain graph kenryu runs (nodes, settings, links);
 -- canvas is the node editor's own copy, with positions and sizes. hash
 -- identifies the graph and ignores where nodes sit on the canvas.
 CREATE TABLE IF NOT EXISTS flows (
@@ -117,7 +117,7 @@ CREATE TABLE IF NOT EXISTS flow_versions (
 
 -- Figures drawn from a flow's node. version 0 is the flow as it is now,
 -- redrawn when it changes; a pinned version's figure is drawn once and kept.
--- node_key is nagare's cache key for the node (function source, settings
+-- node_key is kenryu's cache key for the node (function source, settings
 -- and inputs), so a figure can tell when the code behind it has changed.
 CREATE TABLE IF NOT EXISTS flow_figures (
     flow_id    INTEGER NOT NULL REFERENCES flows(id) ON DELETE CASCADE,

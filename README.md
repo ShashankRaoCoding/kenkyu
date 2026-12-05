@@ -103,14 +103,14 @@ What is searched:
 
 ### Flows: figures linked to your analysis
 
-**Flows** (under **Tools**) are pipelines of your own Python functions, wired together as nodes on a canvas in nagare, the node editor for Python functions, installed on the same machine. A figure from a flow goes into a document as a link, the way a symlink points at a file, so the figure in your draft stays tied to the analysis that made it.
+**Flows** (under **Tools**) are pipelines of your own Python functions, wired together as nodes on a canvas in kenryu, the node editor for Python functions, installed on the same machine. A figure from a flow goes into a document as a link, the way a symlink points at a file, so the figure in your draft stays tied to the analysis that made it.
 
-- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENKYU_NODES`, else `kenkyu-nodes` beside the library. kenkyu makes it, empty, the first time it starts nagare.
+- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENKYU_NODES`, else `kenkyu-nodes` beside the library. kenkyu makes it, empty, the first time it starts kenryu.
 - **Add a figure.** In a document, type `/` and choose **Figure from a flow**. Pick a flow (or start one), select the node that draws the figure, and press **Insert figure**. The document gets `![Volcano plot](/fig/3/7.png)`: node 7 of flow 3.
 - **Follow or pin.** A figure like that *follows the flow*: change a setting, a link or the code of a function it uses, and it is redrawn. Click the figure to open its flow beside the document, and **Pin** freezes the flow as it is: the link becomes `/fig/3@2/7.png`, version 2, and that figure is kept however the flow changes. Pinning is per figure. When a pinned figure's flow has changed since, its caption says so; **Update pin** moves it to the flow as it is now, and **Follow the flow** unpins it.
-- **Caption.** Under each figure the editor shows the flow and node it comes from, whether it follows the flow or which version it is pinned to, and any warning: the flow changed, the node is gone, or the figure could not be redrawn (with nagare's error).
-- **nagare.** Flow needs nagare 0.2 or later installed where kenkyu runs (`pip install` its folder), with whatever packages your functions import. nagare listens on `127.0.0.1:8650` (`--nagare-port`). If a nagare is already running there, kenkyu uses it, with that nagare's own nodes folder; otherwise kenkyu starts one the first time a flow is opened or a figure has to be drawn, runs it as `nagare` (else `python3 -m nagare`; `--nagare` or `$KENKYU_NAGARE` to choose the command), and stops it with kenkyu. Figures already drawn are kept in the library, so opening a document does not start nagare unless a figure needs drawing.
-- **Export.** **Download .md** writes full `http://127.0.0.1:8406/fig/…` addresses, like images, so Pandoc can fetch the figures while kenkyu runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kenkyu or nagare.
+- **Caption.** Under each figure the editor shows the flow and node it comes from, whether it follows the flow or which version it is pinned to, and any warning: the flow changed, the node is gone, or the figure could not be redrawn (with kenryu's error).
+- **kenryu.** Flow needs kenryu 0.3 or later installed where kenkyu runs (`pip install kenryu`), with whatever packages your functions import. kenryu listens on `127.0.0.1:8650` (`--kenryu-port`). If a kenryu is already running there, kenkyu uses it, with that kenryu's own nodes folder; otherwise kenkyu starts one the first time a flow is opened or a figure has to be drawn, runs it as `kenryu` (else `python3 -m kenryu`; `--kenryu` or `$KENKYU_KENRYU` to choose the command), and stops it with kenkyu. Figures already drawn are kept in the library, so opening a document does not start kenryu unless a figure needs drawing.
+- **Export.** **Download .md** writes full `http://127.0.0.1:8406/fig/…` addresses, like images, so Pandoc can fetch the figures while kenkyu runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kenkyu or kenryu.
 
 ### Seed from a finished document
 
@@ -165,7 +165,7 @@ Search is deterministic, so every result can be explained and reproduced.
 | `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search, PubMed records and PMC full text (in memory) |
 | `count/` | Keyword shares in PubMed abstracts or PMC full text (from kazu) |
 | `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
-| `flow/` | The link to the installed nagare behind Flows: finds or starts it on port 8650, serves its canvas at `/nagare/` and asks it to draw figures |
+| `flow/` | The link to the installed kenryu behind Flows: finds or starts it on port 8650, serves its canvas at `/kenryu/` and asks it to draw figures |
 
 `store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 

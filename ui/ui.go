@@ -203,9 +203,9 @@ func (u *UI) Routes(s *server.Server) {
 	s.Handle("GET /api/flows", u.flowsJSON)
 	s.Handle("GET /fig/{ref}/{file}", u.figure)
 	if u.flow != nil {
-		s.Mux.Handle("/nagare/", u.flow.Proxy("/nagare"))
+		s.Mux.Handle("/kenryu/", u.flow.Proxy("/kenryu"))
 	} else {
-		s.Handle("/nagare/", func(w http.ResponseWriter, r *http.Request) {
+		s.Handle("/kenryu/", func(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, errFlowOff.Error(), http.StatusServiceUnavailable)
 		})
 	}

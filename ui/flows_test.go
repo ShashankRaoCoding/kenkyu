@@ -18,7 +18,7 @@ import (
 	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
-// flowServer is kenkyu with Flow on: the installed nagare, on a free
+// flowServer is kenkyu with Flow on: the installed kenryu, on a free
 // port, with the node functions in testdata/flownodes.
 func flowServer(t *testing.T) (*httptest.Server, *store.Store) {
 	t.Helper()
@@ -100,9 +100,9 @@ func TestFlowFigures(t *testing.T) {
 		t.Errorf("version 0 is not a pin: %d", res.StatusCode)
 	}
 
-	// Drawing needs nagare installed, with numpy and matplotlib.
+	// Drawing needs kenryu installed, with numpy and matplotlib.
 	if _, err := (&flow.Runtime{}).Start(); errors.Is(err, flow.ErrNotInstalled) {
-		t.Skip("nagare is not installed: not drawing figures")
+		t.Skip("kenryu is not installed: not drawing figures")
 	}
 	if py, err := exec.LookPath("python3"); err != nil || exec.Command(py, "-c", "import numpy, matplotlib").Run() != nil {
 		t.Skip("no numpy and matplotlib: not drawing figures")
