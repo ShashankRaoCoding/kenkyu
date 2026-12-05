@@ -23,6 +23,7 @@ from ._version import TAG
 REPO = "ShashankRaoCoding/kenkyu"
 BASE = "https://github.com/%s/releases/download/%s" % (REPO, TAG)
 _DOWNLOAD_ATTEMPTS = 10
+_DOWNLOAD_CHUNK_SIZE = 1024 * 1024
 
 _OS = {"windows": "windows", "darwin": "darwin", "linux": "linux"}
 _ARCH = {
@@ -69,10 +70,34 @@ def bin_dir():
 
 def _fetch(url):
     req = urllib.request.Request(url, headers={"User-Agent": "kenkyu-installer/" + TAG})
-    for attempt in tqdm(range(_DOWNLOAD_ATTEMPTS), desc="Downloading"):
+    for attempt in range(_DOWNLOAD_ATTEMPTS):
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
-                return resp.read()
+                headers = getattr(resp, "headers", None)
+                content_length = headers.get("Content-Length") if headers is not None else None
+                try:
+                    total = int(content_length) if isinstance(content_length, (str, bytes)) else None
+                except (TypeError, ValueError):
+                    total = None
+
+                chunks = []
+                with tqdm(
+                    total=total,
+                    desc="Downloading",
+                    unit="B",
+                    unit_scale=True,
+                    unit_divisor=1024,
+                ) as progress:
+                    while True:
+                        try:
+                            chunk = resp.read(_DOWNLOAD_CHUNK_SIZE)
+                        except StopIteration:
+                            break
+                        if not chunk:
+                            break
+                        chunks.append(chunk)
+                        progress.update(len(chunk))
+                return b"".join(chunks)
         except urllib.error.HTTPError as e:
             if (
                 e.code not in (429, 500, 502, 503, 504)
