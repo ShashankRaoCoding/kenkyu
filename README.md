@@ -1,12 +1,12 @@
 # kenkyu
 
 Launcher for the kenkyu suite. It bundles a Python interpreter next to the
-**kensho** and **kenryu** tools and starts them with `--interpreter <path>`,
+**kensen** and **kenryu** tools and starts them with `--interpreter <path>`,
 so each tool stays a separate program with its own licence.
 
 ```
-kenkyu [args...]          run kensho (default)
-kenkyu kensho [args...]   run kensho
+kenkyu [args...]          run kensen (default)
+kenkyu kensho [args...]   run kensen
 kenkyu kenryu [args...]   run kenryu
 kenkyu python [args...]   run the bundled Python (in the user venv)
 kenkyu pip [args...]      python -m pip [args...]
@@ -19,7 +19,7 @@ kenkyu version
 ```
 <root>/
   kenkyu(.exe)        this launcher
-  bin/kensho(.exe)
+  bin/kensen(.exe)
   bin/kenryu(.exe)
   python/             relocatable CPython (python-build-standalone)
 ```
