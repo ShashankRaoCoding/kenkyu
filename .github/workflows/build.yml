@@ -36,7 +36,7 @@ jobs:
         goos: [linux, darwin, windows]
         goarch: [amd64, arm64]
     env:
-      CGO_ENABLED: "0" # modernc.org/sqlite is pure Go, so every target cross-compiles from Linux
+      CGO_ENABLED: "0" # no cgo, so every target cross-compiles from Linux
       GOOS: ${{ matrix.goos }}
       GOARCH: ${{ matrix.goarch }}
     steps:
