@@ -1,24 +1,24 @@
-# kenkyu
+# kensen
 
-Launcher for the kenkyu suite. It bundles a Python interpreter next to the
+Launcher for the kensen suite. It bundles a Python interpreter next to the
 **kensen** and **kenryu** tools and starts them with `--interpreter <path>`,
 so each tool stays a separate program with its own licence.
 
 ```
-kenkyu [args...]          run kensen (default)
-kenkyu kensen [args...]   run kensen
-kenkyu kenryu [args...]   run kenryu
-kenkyu python [args...]   run the bundled Python (in the user venv)
-kenkyu pip [args...]      python -m pip [args...]
-kenkyu doctor             show where everything was found
-kenkyu version
+kensen [args...]          run kensen (default)
+kensen kensen [args...]   run kensen
+kensen kenryu [args...]   run kenryu
+kensen python [args...]   run the bundled Python (in the user venv)
+kensen pip [args...]      python -m pip [args...]
+kensen doctor             show where everything was found
+kensen version
 ```
 
 ## Bundle layout
 
 ```
 <root>/
-  kenkyu(.exe)        this launcher
+  kensen(.exe)        this launcher
   bin/kensen(.exe)
   bin/kenryu(.exe)
   python/             relocatable CPython (python-build-standalone)
@@ -32,8 +32,8 @@ resolved), so the folder can be moved freely.
 1. `--interpreter` given on the command line: passed through untouched.
 2. `$KENKYU_PYTHON`: used as is.
 3. Bundled `python/`: run through a per-user venv at
-   `<user data dir>/kenkyu/venv`, created on first use. Packages installed
-   with `kenkyu pip install ...` live there and survive upgrades. If the bundled
+   `<user data dir>/kensen/venv`, created on first use. Packages installed
+   with `kensen pip install ...` live there and survive upgrades. If the bundled
    Python version changes, the old venv is moved to `venv.old`, not deleted.
 4. `python3` / `python` on `PATH` as a last resort.
 
@@ -52,7 +52,7 @@ must accept `--interpreter` as a global flag before their subcommands.
 ## Build
 
 ```
-go build -ldflags "-X main.version=v0.1.0" -o kenkyu .
+go build -ldflags "-X main.version=v0.1.0" -o kensen .
 go test ./...
 ```
 

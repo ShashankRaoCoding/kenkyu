@@ -63,7 +63,7 @@ func ensureVenv(l Layout, basePython string) (string, error) {
 	}
 
 	venvPy := l.VenvPython()
-	stampPath := filepath.Join(l.VenvDir, ".kenkyu-python")
+	stampPath := filepath.Join(l.VenvDir, ".kensen-python")
 
 	if isFile(venvPy) {
 		if stamp, err := os.ReadFile(stampPath); err == nil && strings.TrimSpace(string(stamp)) == version {
@@ -74,13 +74,13 @@ func ensureVenv(l Layout, basePython string) (string, error) {
 		if err := os.Rename(l.VenvDir, old); err != nil {
 			return "", fmt.Errorf("cannot move outdated venv aside: %w", err)
 		}
-		fmt.Fprintf(os.Stderr, "kenkyu: bundled Python changed to %s; old packages kept in %s\n", version, old)
+		fmt.Fprintf(os.Stderr, "kensen: bundled Python changed to %s; old packages kept in %s\n", version, old)
 	}
 
 	if err := os.MkdirAll(l.DataDir, 0o755); err != nil {
 		return "", err
 	}
-	fmt.Fprintf(os.Stderr, "kenkyu: creating Python environment in %s ...\n", l.VenvDir)
+	fmt.Fprintf(os.Stderr, "kensen: creating Python environment in %s ...\n", l.VenvDir)
 	cmd := exec.Command(basePython, "-m", "venv", l.VenvDir)
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr

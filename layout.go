@@ -12,7 +12,7 @@ import (
 // An installed bundle looks like this:
 //
 //	<root>/
-//	  kenkyu(.exe)          the launcher (this program)
+//	  kensen(.exe)          the launcher (this program)
 //	  bin/kensen(.exe)      literature review / writing tool
 //	  bin/kenryu(.exe)      node-based workflow tool
 //	  python/               relocatable CPython (python-build-standalone)
@@ -59,7 +59,7 @@ func ResolveLayout() (Layout, error) {
 		if err != nil {
 			return Layout{}, err
 		}
-		data = filepath.Join(d, "kenkyu")
+		data = filepath.Join(d, "kensen")
 	}
 
 	return Layout{
