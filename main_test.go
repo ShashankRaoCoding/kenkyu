@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -33,16 +34,18 @@ func TestWithInterpreterFlag(t *testing.T) {
 }
 
 func TestResolveLayoutEnvOverrides(t *testing.T) {
-	t.Setenv("KENKYU_HOME", "/tmp/kk-root")
-	t.Setenv("KENKYU_DATA", "/tmp/kk-data")
+	root := filepath.Join("tmp", "kk-root")
+	data := filepath.Join("tmp", "kk-data")
+	t.Setenv("KENKYU_HOME", root)
+	t.Setenv("KENKYU_DATA", data)
 	l, err := ResolveLayout()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Root != "/tmp/kk-root" || l.DataDir != "/tmp/kk-data" {
+	if l.Root != root || l.DataDir != data {
 		t.Errorf("unexpected layout: %+v", l)
 	}
-	if got := l.ToolPath("kensho"); got != "/tmp/kk-root/bin/"+exeName("kensho") {
-		t.Errorf("ToolPath = %q", got)
+	if got, want := l.ToolPath("kensho"), filepath.Join(root, "bin", exeName("kensho")); got != want {
+		t.Errorf("ToolPath = %q, want %q", got, want)
 	}
 }
