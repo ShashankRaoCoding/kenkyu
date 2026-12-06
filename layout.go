@@ -12,16 +12,14 @@ import (
 // An installed bundle looks like this:
 //
 //	<root>/
-//	  kensen(.exe)          the launcher (this program)
-//	  bin/kensen(.exe)      literature review / writing tool
-//	  bin/kenryu(.exe)      node-based workflow tool
+//	  kenkyu(.exe)          the launcher (this program)
 //	  python/               relocatable CPython (python-build-standalone)
 //
-// Per-user, writable state (the venv that holds user-installed packages)
-// lives outside the install folder so upgrades never wipe it.
+// The plugins (kensen, kenryu) are not part of the bundle. `kenkyu setup`
+// pip-installs them into a per-user venv, which lives outside the install
+// folder so upgrading kenkyu never wipes it.
 type Layout struct {
 	Root       string // install root
-	BinDir     string // <root>/bin
 	PythonHome string // <root>/python
 	DataDir    string // per-user writable directory
 	VenvDir    string // <DataDir>/venv
@@ -59,12 +57,11 @@ func ResolveLayout() (Layout, error) {
 		if err != nil {
 			return Layout{}, err
 		}
-		data = filepath.Join(d, "kensen")
+		data = filepath.Join(d, "kenkyu")
 	}
 
 	return Layout{
 		Root:       root,
-		BinDir:     filepath.Join(root, "bin"),
 		PythonHome: filepath.Join(root, "python"),
 		DataDir:    data,
 		VenvDir:    filepath.Join(data, "venv"),
@@ -97,9 +94,11 @@ func userDataDir() (string, error) {
 	return "", errors.New("cannot determine a per-user data directory")
 }
 
-// ToolPath returns the expected path of a bundled tool (kensen, kenryu).
-func (l Layout) ToolPath(name string) string {
-	return filepath.Join(l.BinDir, exeName(name))
+// ToolPath returns where pip puts a plugin's executable (kensen, kenryu) for
+// the given interpreter: the interpreter's own directory, which is bin/ in a
+// Unix venv and Scripts\ in a Windows one.
+func ToolPath(python, name string) string {
+	return filepath.Join(filepath.Dir(python), exeName(name))
 }
 
 // BundledPython returns the interpreter inside the bundle, or "" if absent.

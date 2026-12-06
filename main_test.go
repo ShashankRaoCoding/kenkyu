@@ -45,7 +45,8 @@ func TestResolveLayoutEnvOverrides(t *testing.T) {
 	if l.Root != root || l.DataDir != data {
 		t.Errorf("unexpected layout: %+v", l)
 	}
-	if got, want := l.ToolPath("kensen"), filepath.Join(root, "bin", exeName("kensen")); got != want {
+	py := l.VenvPython()
+	if got, want := ToolPath(py, "kensen"), filepath.Join(filepath.Dir(py), exeName("kensen")); got != want {
 		t.Errorf("ToolPath = %q, want %q", got, want)
 	}
 }

@@ -1,7 +1,8 @@
-// Command kensen is a launcher. It ships a Python interpreter alongside the
-// kensen and kenryu tools and tells each tool which interpreter to use via
-// --interpreter, so the tools themselves stay separate programs (and keep
-// their own licences) while users get a single download.
+// Command kenkyu is a launcher. It ships a Python interpreter, installs the
+// kensen and kenryu plugins from PyPI (behind a small local setup page) and
+// tells each plugin which interpreter to use via --interpreter, so the
+// plugins stay separate programs (and keep their own licences) while users
+// get a single download.
 package main
 
 import (
@@ -22,17 +23,18 @@ const (
 	defaultCmd = toolKensen
 )
 
-const usage = `kensen - launcher for the kensen suite
+const usage = `kenkyu - launcher for kensen and kenryu
 
 usage:
-  kensen [args...]              run kensen (default)
-  kensen kensen [args...]       run kensen
-  kensen kenryu [args...]       run kenryu
-  kensen python [args...]       run the bundled Python (in the user venv)
-  kensen pip [args...]          shorthand for: kensen python -m pip [args...]
-  kensen doctor                 show where everything was found
-  kensen version                print the launcher version
-  kensen help                   show this help
+  kenkyu [args...]              run kensen (default); first run opens setup
+  kenkyu setup [--no-open]      install or update the plugins (opens a page)
+  kenkyu kensen [args...]       run kensen
+  kenkyu kenryu [args...]       run kenryu
+  kenkyu python [args...]       run the bundled Python (in the user venv)
+  kenkyu pip [args...]          shorthand for: kenkyu python -m pip [args...]
+  kenkyu doctor                 show where everything was found
+  kenkyu version                print the launcher version
+  kenkyu help                   show this help
 
 kensen and kenryu are started with:  --interpreter <path-to-python>
 unless you pass --interpreter yourself.
@@ -45,7 +47,7 @@ environment:
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "kensen:", err)
+		fmt.Fprintln(os.Stderr, "kenkyu:", err)
 		os.Exit(1)
 	}
 }
@@ -58,13 +60,13 @@ func run(args []string) error {
 			fmt.Print(usage)
 			return nil
 		case "version", "-v", "--version":
-			fmt.Println("kensen", version)
+			fmt.Println("kenkyu", version)
 			return nil
-		case toolKensen, toolKenryu, "python", "pip", "doctor":
+		case toolKensen, toolKenryu, "python", "pip", "doctor", "setup":
 			cmd, rest = first, args[1:]
 		default:
 			if !strings.HasPrefix(first, "-") {
-				return fmt.Errorf("unknown command %q (try: kensen help)", first)
+				return fmt.Errorf("unknown command %q (try: kenkyu help)", first)
 			}
 			// A leading flag belongs to the default tool.
 		}
@@ -80,6 +82,10 @@ func run(args []string) error {
 		return nil
 	}
 
+	if cmd == "setup" {
+		return runSetup(layout, rest)
+	}
+
 	interp, err := ResolveInterpreter(layout)
 	if err != nil {
 		return err
@@ -92,9 +98,13 @@ func run(args []string) error {
 	case "pip":
 		return launch(interp.Path, append([]string{"-m", "pip"}, rest...), env)
 	default: // kensen, kenryu
-		tool := layout.ToolPath(cmd)
+		tool := ToolPath(interp.Path, cmd)
 		if !isFile(tool) {
-			return fmt.Errorf("%s not found at %s (is the bundle complete? try: kensen doctor)", cmd, tool)
+			// A bare `kenkyu` with nothing installed is a first run: set up.
+			if len(args) == 0 {
+				return runSetup(layout, nil)
+			}
+			return fmt.Errorf("%s is not installed (run: kenkyu setup)", cmd)
 		}
 		return launch(tool, withInterpreterFlag(rest, interp.Path), env)
 	}
@@ -138,28 +148,35 @@ func launch(path string, args []string, env []string) error {
 
 // doctor reports what the launcher can see, without creating anything.
 func doctor(l Layout) {
-	fmt.Println("kensen", version)
+	fmt.Println("kenkyu", version)
 	fmt.Println("root:        ", l.Root)
 	fmt.Println("data dir:    ", l.DataDir)
-	for _, t := range []string{toolKensen, toolKenryu} {
-		fmt.Printf("%-12s %s\n", t+":", status(l.ToolPath(t)))
-	}
 	fmt.Printf("%-12s %s\n", "python:", status(l.BundledPython()))
 	fmt.Printf("%-12s %s\n", "venv:", status(l.VenvPython()))
 
+	// Where the plugins would be, given the interpreter that will be used.
+	py := l.VenvPython()
 	switch {
 	case os.Getenv("KENKYU_PYTHON") != "":
-		fmt.Println("interpreter: ", os.Getenv("KENKYU_PYTHON"), "(from KENKYU_PYTHON)")
+		py = os.Getenv("KENKYU_PYTHON")
+		fmt.Println("interpreter: ", py, "(from KENKYU_PYTHON)")
 	case l.BundledPython() != "":
-		fmt.Println("interpreter: ", l.VenvPython(), "(venv from bundled Python)")
+		fmt.Println("interpreter: ", py, "(venv from bundled Python)")
 	default:
+		found := false
 		for _, name := range []string{"python3", "python"} {
 			if p, err := exec.LookPath(name); err == nil {
-				fmt.Println("interpreter: ", p, "(system fallback)")
-				return
+				fmt.Println("interpreter: ", py, "(venv from system Python "+p+")")
+				found = true
+				break
 			}
 		}
-		fmt.Println("interpreter:  none found")
+		if !found {
+			fmt.Println("interpreter:  none found")
+		}
+	}
+	for _, t := range plugins {
+		fmt.Printf("%-12s %s\n", t+":", status(ToolPath(py, t)))
 	}
 }
 

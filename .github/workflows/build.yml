@@ -52,7 +52,28 @@ jobs:
           version="${GITHUB_REF_NAME//\//-}"
           # A bare binary per target, e.g. kenkyu_v0.1.2_windows_amd64.exe
           mkdir -p dist
-          go build -trimpath -ldflags="-s -w" -o "dist/kenkyu_${version}_${GOOS}_${GOARCH}${ext}" .
+          go build -trimpath -ldflags="-s -w -X main.version=${version}" -o "dist/kenkyu_${version}_${GOOS}_${GOARCH}${ext}" .
+
+      # The bundle is the download for machines without Python: the launcher
+      # next to a relocatable CPython, which kenkyu uses to build its venv and
+      # pip-install kensen and kenryu.
+      - name: Bundle with Python
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ext=""; [ "$GOOS" = windows ] && ext=".exe"
+          version="${GITHUB_REF_NAME//\//-}"
+          stage="$(mktemp -d)/kenkyu"
+          mkdir -p "$stage"
+          cp "dist/kenkyu_${version}_${GOOS}_${GOARCH}${ext}" "$stage/kenkyu${ext}"
+          scripts/fetch-python.sh "$GOOS" "$GOARCH" "$stage"
+          base="kenkyu-bundle_${version}_${GOOS}_${GOARCH}"
+          if [ "$GOOS" = windows ]; then
+            (cd "$(dirname "$stage")" && zip -qr "$GITHUB_WORKSPACE/dist/$base.zip" kenkyu)
+          else
+            tar -czf "dist/$base.tar.gz" -C "$(dirname "$stage")" kenkyu
+          fi
 
       - uses: actions/upload-artifact@v7
         with:

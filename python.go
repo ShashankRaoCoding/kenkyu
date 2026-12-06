@@ -12,7 +12,7 @@ import (
 // Interpreter is the Python the launcher hands to kensen and kenryu.
 type Interpreter struct {
 	Path   string // absolute path to the python executable
-	Source string // "env", "venv", "system" (for diagnostics)
+	Source string // "env" or "venv" (for diagnostics)
 }
 
 // ResolveInterpreter picks the interpreter to pass to the tools.
@@ -21,7 +21,8 @@ type Interpreter struct {
 //  1. $KENKYU_PYTHON            explicit override, used as-is
 //  2. bundled interpreter       run through a per-user venv so installed
 //     packages survive upgrades of the bundle
-//  3. python3/python on PATH    fallback so a bare `go build` still works
+//  3. python3/python on PATH    also run through the per-user venv, so
+//     `pip install` never touches the system Python
 //
 // An explicit --interpreter flag on the command line is handled by the
 // caller and never reaches this function.
@@ -34,39 +35,51 @@ func ResolveInterpreter(l Layout) (Interpreter, error) {
 		return Interpreter{Path: abs, Source: "env"}, nil
 	}
 
-	if base := l.BundledPython(); base != "" {
-		venvPy, err := ensureVenv(l, base)
-		if err != nil {
-			return Interpreter{}, err
-		}
-		return Interpreter{Path: venvPy, Source: "venv"}, nil
+	base := basePython(l)
+	if base == "" {
+		return Interpreter{}, errors.New(
+			"no Python interpreter found: the bundle has no python/ folder, " +
+				"KENKYU_PYTHON is unset and there is no python on PATH")
 	}
-
-	for _, name := range []string{"python3", "python"} {
-		if p, err := exec.LookPath(name); err == nil {
-			return Interpreter{Path: p, Source: "system"}, nil
-		}
+	venvPy, err := ensureVenv(l, base)
+	if err != nil {
+		return Interpreter{}, err
 	}
-	return Interpreter{}, errors.New(
-		"no Python interpreter found: the bundle has no python/ folder, " +
-			"KENKYU_PYTHON is unset and there is no python on PATH")
+	return Interpreter{Path: venvPy, Source: "venv"}, nil
 }
 
-// ensureVenv makes sure <data>/venv exists and was built from the current
-// bundled interpreter. If the bundled Python changed (different version),
-// the old venv is moved aside to venv.old rather than deleted, because it
-// holds the user's installed packages.
+// basePython is the interpreter the venv is built from: the bundled one,
+// else python3/python on PATH. It returns "" if neither exists.
+func basePython(l Layout) string {
+	if p := l.BundledPython(); p != "" {
+		return p
+	}
+	for _, name := range []string{"python3", "python"} {
+		if p, err := exec.LookPath(name); err == nil {
+			return p
+		}
+	}
+	return ""
+}
+
+// ensureVenv makes sure <data>/venv exists and was built from this base
+// interpreter. If the base changed (different version, or the bundle was
+// moved so the venv now points at a path that is gone), the old venv is
+// moved aside to venv.old rather than deleted, because it holds the user's
+// installed packages. The plugins then show up as missing and
+// `kenkyu setup` reinstalls them.
 func ensureVenv(l Layout, basePython string) (string, error) {
 	version, err := pythonVersion(basePython)
 	if err != nil {
-		return "", fmt.Errorf("bundled interpreter %s is not runnable: %w", basePython, err)
+		return "", fmt.Errorf("interpreter %s is not runnable: %w", basePython, err)
 	}
+	want := version + "\n" + basePython
 
 	venvPy := l.VenvPython()
-	stampPath := filepath.Join(l.VenvDir, ".kensen-python")
+	stampPath := filepath.Join(l.VenvDir, ".kenkyu-python")
 
 	if isFile(venvPy) {
-		if stamp, err := os.ReadFile(stampPath); err == nil && strings.TrimSpace(string(stamp)) == version {
+		if stamp, err := os.ReadFile(stampPath); err == nil && strings.TrimSpace(string(stamp)) == want {
 			return venvPy, nil
 		}
 		old := l.VenvDir + ".old"
@@ -74,13 +87,13 @@ func ensureVenv(l Layout, basePython string) (string, error) {
 		if err := os.Rename(l.VenvDir, old); err != nil {
 			return "", fmt.Errorf("cannot move outdated venv aside: %w", err)
 		}
-		fmt.Fprintf(os.Stderr, "kensen: bundled Python changed to %s; old packages kept in %s\n", version, old)
+		fmt.Fprintf(os.Stderr, "kenkyu: the Python it was built from changed (now %s at %s); old packages kept in %s\n", version, basePython, old)
 	}
 
 	if err := os.MkdirAll(l.DataDir, 0o755); err != nil {
 		return "", err
 	}
-	fmt.Fprintf(os.Stderr, "kensen: creating Python environment in %s ...\n", l.VenvDir)
+	fmt.Fprintf(os.Stderr, "kenkyu: creating Python environment in %s ...\n", l.VenvDir)
 	cmd := exec.Command(basePython, "-m", "venv", l.VenvDir)
 	cmd.Stdout = os.Stderr
 	cmd.Stderr = os.Stderr
@@ -90,7 +103,7 @@ func ensureVenv(l Layout, basePython string) (string, error) {
 	if !isFile(venvPy) {
 		return "", fmt.Errorf("venv created but %s is missing", venvPy)
 	}
-	if err := os.WriteFile(stampPath, []byte(version+"\n"), 0o644); err != nil {
+	if err := os.WriteFile(stampPath, []byte(want+"\n"), 0o644); err != nil {
 		return "", err
 	}
 	return venvPy, nil
