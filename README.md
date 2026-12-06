@@ -6,7 +6,7 @@ so each tool stays a separate program with its own licence.
 
 ```
 kenkyu [args...]          run kensen (default)
-kenkyu kensho [args...]   run kensen
+kenkyu kensen [args...]   run kensen
 kenkyu kenryu [args...]   run kenryu
 kenkyu python [args...]   run the bundled Python (in the user venv)
 kenkyu pip [args...]      python -m pip [args...]
