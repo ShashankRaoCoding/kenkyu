@@ -13,7 +13,7 @@ import (
 //
 //	<root>/
 //	  kenkyu(.exe)          the launcher (this program)
-//	  bin/kensho(.exe)      literature review / writing tool
+//	  bin/kensen(.exe)      literature review / writing tool
 //	  bin/kenryu(.exe)      node-based workflow tool
 //	  python/               relocatable CPython (python-build-standalone)
 //
@@ -97,7 +97,7 @@ func userDataDir() (string, error) {
 	return "", errors.New("cannot determine a per-user data directory")
 }
 
-// ToolPath returns the expected path of a bundled tool (kensho, kenryu).
+// ToolPath returns the expected path of a bundled tool (kensen, kenryu).
 func (l Layout) ToolPath(name string) string {
 	return filepath.Join(l.BinDir, exeName(name))
 }

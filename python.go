@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Interpreter is the Python the launcher hands to kensho and kenryu.
+// Interpreter is the Python the launcher hands to kensen and kenryu.
 type Interpreter struct {
 	Path   string // absolute path to the python executable
 	Source string // "env", "venv", "system" (for diagnostics)

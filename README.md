@@ -58,7 +58,7 @@ go test ./...
 
 ## Licensing notes
 
-The launcher starts kensho and kenryu as separate processes and does not link
+The launcher starts kensen and kenryu as separate processes and does not link
 against them. Keep it that way if either tool is copyleft. When shipping a
 bundle, include the Python licence text and the notices for anything else
 inside `python/`.

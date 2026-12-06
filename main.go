@@ -1,5 +1,5 @@
 // Command kenkyu is a launcher. It ships a Python interpreter alongside the
-// kensho and kenryu tools and tells each tool which interpreter to use via
+// kensen and kenryu tools and tells each tool which interpreter to use via
 // --interpreter, so the tools themselves stay separate programs (and keep
 // their own licences) while users get a single download.
 package main
@@ -17,16 +17,16 @@ import (
 var version = "dev"
 
 const (
-	toolKensho = "kensho" // literature review and writing tool
+	toolKensen = "kensen" // literature review and writing tool
 	toolKenryu = "kenryu" // node-based workflow tool
-	defaultCmd = toolKensho
+	defaultCmd = toolKensen
 )
 
 const usage = `kenkyu - launcher for the kenkyu suite
 
 usage:
-  kenkyu [args...]              run kensho (default)
-  kenkyu kensho [args...]       run kensho
+  kenkyu [args...]              run kensen (default)
+  kenkyu kensen [args...]       run kensen
   kenkyu kenryu [args...]       run kenryu
   kenkyu python [args...]       run the bundled Python (in the user venv)
   kenkyu pip [args...]          shorthand for: kenkyu python -m pip [args...]
@@ -34,7 +34,7 @@ usage:
   kenkyu version                print the launcher version
   kenkyu help                   show this help
 
-kensho and kenryu are started with:  --interpreter <path-to-python>
+kensen and kenryu are started with:  --interpreter <path-to-python>
 unless you pass --interpreter yourself.
 
 environment:
@@ -60,7 +60,7 @@ func run(args []string) error {
 		case "version", "-v", "--version":
 			fmt.Println("kenkyu", version)
 			return nil
-		case toolKensho, toolKenryu, "python", "pip", "doctor":
+		case toolKensen, toolKenryu, "python", "pip", "doctor":
 			cmd, rest = first, args[1:]
 		default:
 			if !strings.HasPrefix(first, "-") {
@@ -91,7 +91,7 @@ func run(args []string) error {
 		return launch(interp.Path, rest, env)
 	case "pip":
 		return launch(interp.Path, append([]string{"-m", "pip"}, rest...), env)
-	default: // kensho, kenryu
+	default: // kensen, kenryu
 		tool := layout.ToolPath(cmd)
 		if !isFile(tool) {
 			return fmt.Errorf("%s not found at %s (is the bundle complete? try: kenkyu doctor)", cmd, tool)
@@ -141,7 +141,7 @@ func doctor(l Layout) {
 	fmt.Println("kenkyu", version)
 	fmt.Println("root:        ", l.Root)
 	fmt.Println("data dir:    ", l.DataDir)
-	for _, t := range []string{toolKensho, toolKenryu} {
+	for _, t := range []string{toolKensen, toolKenryu} {
 		fmt.Printf("%-12s %s\n", t+":", status(l.ToolPath(t)))
 	}
 	fmt.Printf("%-12s %s\n", "python:", status(l.BundledPython()))
