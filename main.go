@@ -6,8 +6,10 @@ import (
 )
 
 func main() {
-	server, err := kumo.New()
+	server, err := kumo.New("127.0.0.1:0")
 	if err != nil {
 		log.Println(err.Error())
 	}
+
+	server.Start()
 }
