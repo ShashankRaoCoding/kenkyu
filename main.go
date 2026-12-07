@@ -12,10 +12,10 @@ import (
 )
 
 var pluginsDir = "plugins"
-
-var plugins = map[string]string{
-	"kensen": "https://github.com/ShashankRaoCoding/kensen/releases/latest/download/kensen_" + runtime.GOOS + "_" + runtime.GOARCH,
-	"kenryu": "https://github.com/ShashankRaoCoding/kenryu/releases/latest/download/kenryu_" + runtime.GOOS + "_" + runtime.GOARCH,
+var baseURL = "https://github.com/ShashankRaoCoding/kenkyu/releases/latest/download/%s"
+var plugins = []string{
+	"kensen",
+	"kenryu",
 }
 
 func main() {
@@ -25,6 +25,15 @@ func main() {
 	startPlugins() 
 
 	
+}
+
+func longify_name(name string) string {
+	// Append OS and architecture to the plugin name 
+	name += "_" + runtime.GOOS + "_" + runtime.GOARCH
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	return name
 }
 
 func pluginExists(name string) bool {
@@ -46,7 +55,14 @@ func ensurePlugins() {
 		}
 	}
 
-	for name, url := range plugins {
+	for _, name := range plugins {
+
+		// Append OS and architecture to the plugin name 
+		// Create URL 
+		name = longify_name(name) 
+		url := fmt.Sprintf(baseURL, name) 
+
+		// start downloads 
 		wg.Add(1)
 		go func() {
 			// Check if the plugin already exists
@@ -106,6 +122,18 @@ func startPlugins() {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+
+			name := longify_name(plugins[name])
+
+			// chmod +x the plugin file if linux or darwin 
+			if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
+				err := os.Chmod(pluginsDir+"/"+name, 0755)
+				if err != nil {
+					log.Printf("Failed to chmod +x %s: %v", name, err)
+					return
+				}
+			}
+			
 			cmd := exec.Command("./" + pluginsDir + "/" + name)
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
