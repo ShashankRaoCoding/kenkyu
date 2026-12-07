@@ -5,7 +5,10 @@ import (
 	"os"
 	"sync"
 	"log"
-	"github.com/ShashankRaoCoding/kumo" 
+	"fmt"
+	"net/http"
+	"io"
+	"os/exec"
 )
 
 var pluginsDir = "plugins"
