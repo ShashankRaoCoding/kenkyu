@@ -5,6 +5,7 @@ import (
 	"os"
 	"sync"
 	"log"
+	"github.com/ShashankRaoCoding/kumo" 
 )
 
 var pluginsDir = "plugins"
@@ -15,15 +16,33 @@ var plugins = map[string]string{
 }
 
 func main() {
-
 	fmt.Println("Thank you for downloading kenkyu. We're installing some plugins for you. This may take a few minutes depending on your internet speed.")
 
-	downloadAllPlugins()
+	ensurePlugins()
+	startPlugins() 
 
+	server, err := kumo.NewServer()
+	if err != nil {
+		log.Fatalf("Failed to create server: %v", err)
+	}
 
+	err = server.Start()
+	if err != nil {
+		log.Fatalf("Failed to start server: %v", err)
+	}
+	
+	
 }
 
-func downloadAllPlugins() {
+func pluginExists(name string) bool {
+	filepath := pluginsDir + "/" + name
+	if _, err := os.Stat(filepath); os.IsNotExist(err) {
+		return false
+	}
+	return true
+}
+
+func ensurePlugins() {
 	var wg sync.WaitGroup
 	
 	// Create the plugins directory if it doesn't exist
@@ -37,6 +56,14 @@ func downloadAllPlugins() {
 	for name, url := range plugins {
 		wg.Add(1)
 		go func() {
+			// Check if the plugin already exists
+			if pluginExists(name) {
+				log.Printf("%s already exists, skipping download.", name)
+				wg.Done()
+				return
+			}
+
+			// download plugin 
 			defer wg.Done()
 			downloadPlugin(name, url)
 		}()
@@ -77,4 +104,25 @@ func downloadFile(filepath string, url string) error {
 	}
 
 	return nil
+}
+
+func startPlugins() {
+	var wg sync.WaitGroup
+
+	for name := range plugins {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			cmd := exec.Command("./" + pluginsDir + "/" + name)
+			cmd.Stdout = os.Stdout
+			cmd.Stderr = os.Stderr
+			err := cmd.Run()
+			if err != nil {
+				log.Printf("Failed to start %s: %v", name, err)
+			} else {
+				log.Printf("Successfully started %s", name)
+			}
+		}()
+	}
+	wg.Wait()
 }
