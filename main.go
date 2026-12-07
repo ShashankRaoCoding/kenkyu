@@ -1,25 +1,80 @@
 package main
 
 import (
-	"github.com/ShashankRaoCoding/kumo"
+	"runtime" 
+	"os"
+	"sync"
 	"log"
 )
 
-func main() {
-	server, err := kumo.New("127.0.0.1:0")
-	if err != nil {
-		log.Println(err.Error())
-	}
+var pluginsDir = "plugins"
 
-	addRoutes(server)
-
-	log.Println(server.URL())
-
-	server.Start()
+var plugins = map[string]string{
+	"kensen": "https://github.com/ShashankRaoCoding/kensen/releases/latest/download/kensen_" + runtime.GOOS + "_" + runtime.GOARCH,
+	"kenryu": "https://github.com/ShashankRaoCoding/kenryu/releases/latest/download/kenryu_" + runtime.GOOS + "_" + runtime.GOARCH,
 }
 
-func addRoutes(server *kumo.Server) {
-	for i, h := range handlers {
-		server.Handle(i, h)
+func main() {
+
+	fmt.Println("Thank you for downloading kenkyu. We're installing some plugins for you. This may take a few minutes depending on your internet speed.")
+
+	downloadAllPlugins()
+
+
+}
+
+func downloadAllPlugins() {
+	var wg sync.WaitGroup
+	
+	// Create the plugins directory if it doesn't exist
+	if _, err := os.Stat(pluginsDir); os.IsNotExist(err) {
+		err := os.Mkdir(pluginsDir, 0755)
+		if err != nil {
+			log.Fatalf("Failed to create plugins directory: %v", err)
+		}
 	}
+
+	for name, url := range plugins {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			downloadPlugin(name, url)
+		}()
+	}
+	wg.Wait()
+} 
+
+func downloadPlugin(name, url string) {
+
+	filepath := pluginsDir + "/" + name
+	err := downloadFile(filepath, url)
+	if err != nil {
+		log.Printf("Failed to download %s: %v", name, err)
+	} else {
+		log.Printf("Successfully downloaded %s", name)
+	}
+}
+
+func downloadFile(filepath string, url string) error {
+	// Create the file
+	out, err := os.Create(filepath)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	// Get the data
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	// Write the body to file
+	_, err = io.Copy(out, resp.Body)
+	if err != nil {
+		return err
+	}
+
+	return nil
 }
