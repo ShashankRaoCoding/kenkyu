@@ -68,7 +68,7 @@
     resultEl.textContent = '';
     if (s.done && !s.failed) {
       resultEl.className = 'ok';
-      resultEl.appendChild(document.createTextNode('All set. Open a terminal and run '));
+      resultEl.appendChild(document.createTextNode('All set. Starting kensen. Open a terminal and run '));
       var c = document.createElement('code'); c.textContent = 'kenkyu';
       resultEl.appendChild(c);
       resultEl.appendChild(document.createTextNode(' to start. You can close this tab.'));

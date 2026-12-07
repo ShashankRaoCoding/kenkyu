@@ -102,7 +102,19 @@ func run(args []string) error {
 		if !isFile(tool) {
 			// A bare `kenkyu` with nothing installed is a first run: set up.
 			if len(args) == 0 {
-				return runSetup(layout, nil)
+				if err := runSetup(layout, nil); err != nil {
+					return err
+				}
+				interp, err = ResolveInterpreter(layout)
+				if err != nil {
+					return err
+				}
+				env = childEnv(layout, interp)
+				tool = ToolPath(interp.Path, toolKensen)
+				if !isFile(tool) {
+					return fmt.Errorf("%s is not installed (run: kenkyu setup)", toolKensen)
+				}
+				return launch(tool, withInterpreterFlag(nil, interp.Path), env)
 			}
 			return fmt.Errorf("%s is not installed (run: kenkyu setup)", cmd)
 		}
