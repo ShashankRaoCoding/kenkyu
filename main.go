@@ -1,18 +1,18 @@
 package main
 
 import (
-	"runtime" 
-	"os"
-	"sync"
-	"log"
 	"fmt"
-	"net/http"
 	"io"
+	"log"
+	"net/http"
+	"os"
 	"os/exec"
+	"runtime"
+	"sync"
 )
 
 var pluginsDir = "plugins"
-var baseURL = "https://github.com/ShashankRaoCoding/kenkyu/releases/latest/download/%s"
+var baseURL = "https://github.com/ShashankRaoCoding/%s/releases/latest/download/%s"
 var plugins = []string{
 	"kensen",
 	"kenryu",
@@ -22,13 +22,12 @@ func main() {
 	fmt.Println("Thank you for downloading kenkyu. We're installing some plugins for you. This may take a few minutes depending on your internet speed.")
 
 	ensurePlugins()
-	startPlugins() 
+	startPlugins()
 
-	
 }
 
 func longify_name(name string) string {
-	// Append OS and architecture to the plugin name 
+	// Append OS and architecture to the plugin name
 	name += "_" + runtime.GOOS + "_" + runtime.GOARCH
 	if runtime.GOOS == "windows" {
 		name += ".exe"
@@ -46,7 +45,7 @@ func pluginExists(name string) bool {
 
 func ensurePlugins() {
 	var wg sync.WaitGroup
-	
+
 	// Create the plugins directory if it doesn't exist
 	if _, err := os.Stat(pluginsDir); os.IsNotExist(err) {
 		err := os.Mkdir(pluginsDir, 0755)
@@ -57,28 +56,28 @@ func ensurePlugins() {
 
 	for _, name := range plugins {
 
-		// Append OS and architecture to the plugin name 
-		// Create URL 
-		name = longify_name(name) 
-		url := fmt.Sprintf(baseURL, name) 
+		// Append OS and architecture to the plugin name
+		// Create URL
+		long_name := longify_name(name)
+		url := fmt.Sprintf(baseURL, name, long_name)
 
-		// start downloads 
+		// start downloads
 		wg.Add(1)
 		go func() {
 			// Check if the plugin already exists
-			if pluginExists(name) {
+			if pluginExists(long_name) {
 				log.Printf("%s already exists, skipping download.", name)
 				wg.Done()
 				return
 			}
 
-			// download plugin 
+			// download plugin
 			defer wg.Done()
 			downloadPlugin(name, url)
 		}()
 	}
 	wg.Wait()
-} 
+}
 
 func downloadPlugin(name, url string) {
 
@@ -125,7 +124,7 @@ func startPlugins() {
 
 			name := longify_name(plugins[name])
 
-			// chmod +x the plugin file if linux or darwin 
+			// chmod +x the plugin file if linux or darwin
 			if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
 				err := os.Chmod(pluginsDir+"/"+name, 0755)
 				if err != nil {
@@ -133,7 +132,7 @@ func startPlugins() {
 					return
 				}
 			}
-			
+
 			cmd := exec.Command("./" + pluginsDir + "/" + name)
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
