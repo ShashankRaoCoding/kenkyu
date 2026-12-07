@@ -11,7 +11,7 @@ import (
 	"sync"
 )
 
-var pluginsDir = "plugins"
+var pluginsDir = ".plugins"
 var baseURL = "https://github.com/ShashankRaoCoding/%s/releases/latest/download/%s"
 var plugins = []string{
 	"kensen",
