@@ -20,6 +20,6 @@ func main() {
 
 func addRoutes(server *kumo.Server) {
 	for i, h := range handlers {
-		server.Handle(i, kumo.Guard(h))
+		server.Handle(i, h)
 	}
 }
