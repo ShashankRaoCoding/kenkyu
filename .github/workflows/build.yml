@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 # go.mod has `replace github.com/ShashankRaoCoding/kumo => ../kumo`, so kumo is
-# checked out next to kensen: <workspace>/kensen and <workspace>/kumo.
+# checked out next to kenkyu: <workspace>/kenkyu and <workspace>/kumo.
 jobs:
   test:
     name: test (${{ matrix.os }})
@@ -23,18 +23,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: kensen
+          path: kenkyu
       - uses: actions/checkout@v7
         with:
           repository: ShashankRaoCoding/kumo
           path: kumo
       - uses: actions/setup-go@v7
         with:
-          go-version-file: kensen/go.mod
+          go-version-file: kenkyu/go.mod
       - run: go vet ./...
-        working-directory: kensen
+        working-directory: kenkyu
       - run: go test ./...
-        working-directory: kensen
+        working-directory: kenkyu
 
   build:
     name: build (${{ matrix.goos }}/${{ matrix.goarch }})
@@ -52,29 +52,29 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          path: kensen
+          path: kenkyu
       - uses: actions/checkout@v7
         with:
           repository: ShashankRaoCoding/kumo
           path: kumo
       - uses: actions/setup-go@v7
         with:
-          go-version-file: kensen/go.mod
+          go-version-file: kenkyu/go.mod
 
       - name: Build
         shell: bash
-        working-directory: kensen
+        working-directory: kenkyu
         run: |
           ext=""; [ "$GOOS" = windows ] && ext=".exe"
           version="${GITHUB_REF_NAME//\//-}"
-          # A bare binary per target, e.g. kensen_v0.1.2_windows_amd64.exe
+          # A bare binary per target, e.g. kenkyu_v0.1.2_windows_amd64.exe
           mkdir -p dist
-          go build -trimpath -ldflags="-s -w" -o "dist/kensen_${GOOS}_${GOARCH}${ext}" .
+          go build -trimpath -ldflags="-s -w" -o "dist/kenkyu_${GOOS}_${GOARCH}${ext}" .
 
       - uses: actions/upload-artifact@v7
         with:
-          name: kensen-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: kensen/dist/*
+          name: kenkyu-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: kenkyu/dist/*
           if-no-files-found: error
 
   release:
