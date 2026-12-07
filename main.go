@@ -81,7 +81,7 @@ func ensurePlugins() {
 
 func downloadPlugin(name, url string) {
 
-	filepath := pluginsDir + "/" + name
+	filepath := pluginsDir + "/" + longify_name(name)
 	err := downloadFile(filepath, url)
 	if err != nil {
 		log.Printf("Failed to download %s: %v", name, err)
