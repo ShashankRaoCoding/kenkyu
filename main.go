@@ -21,16 +21,6 @@ func main() {
 	ensurePlugins()
 	startPlugins() 
 
-	server, err := kumo.NewServer()
-	if err != nil {
-		log.Fatalf("Failed to create server: %v", err)
-	}
-
-	err = server.Start()
-	if err != nil {
-		log.Fatalf("Failed to start server: %v", err)
-	}
-	
 	
 }
 
