@@ -10,6 +10,8 @@ on:
 permissions:
   contents: read
 
+# go.mod has `replace github.com/ShashankRaoCoding/kumo => ../kumo`, so kumo is
+# checked out next to kensen: <workspace>/kensen and <workspace>/kumo.
 jobs:
   test:
     name: test (${{ matrix.os }})
@@ -20,11 +22,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: kensen
+      - uses: actions/checkout@v7
+        with:
+          repository: ShashankRaoCoding/kumo
+          path: kumo
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: kensen/go.mod
       - run: go vet ./...
+        working-directory: kensen
       - run: go test ./...
+        working-directory: kensen
 
   build:
     name: build (${{ matrix.goos }}/${{ matrix.goarch }})
@@ -36,49 +46,35 @@ jobs:
         goos: [linux, darwin, windows]
         goarch: [amd64, arm64]
     env:
-      CGO_ENABLED: "0" # no cgo, so every target cross-compiles from Linux
+      CGO_ENABLED: "0" # modernc.org/sqlite is pure Go, so every target cross-compiles from Linux
       GOOS: ${{ matrix.goos }}
       GOARCH: ${{ matrix.goarch }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          path: kensen
+      - uses: actions/checkout@v7
+        with:
+          repository: ShashankRaoCoding/kumo
+          path: kumo
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: kensen/go.mod
 
       - name: Build
         shell: bash
+        working-directory: kensen
         run: |
           ext=""; [ "$GOOS" = windows ] && ext=".exe"
           version="${GITHUB_REF_NAME//\//-}"
-          # A bare binary per target, e.g. kenkyu_v0.1.2_windows_amd64.exe
+          # A bare binary per target, e.g. kensen_v0.1.2_windows_amd64.exe
           mkdir -p dist
-          go build -trimpath -ldflags="-s -w -X main.version=${version}" -o "dist/kenkyu_${version}_${GOOS}_${GOARCH}${ext}" .
-
-      # The bundle is the download for machines without Python: the launcher
-      # next to a relocatable CPython, which kenkyu uses to build its venv and
-      # pip-install kensen and kenryu.
-      - name: Bundle with Python
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          ext=""; [ "$GOOS" = windows ] && ext=".exe"
-          version="${GITHUB_REF_NAME//\//-}"
-          stage="$(mktemp -d)/kenkyu"
-          mkdir -p "$stage"
-          cp "dist/kenkyu_${version}_${GOOS}_${GOARCH}${ext}" "$stage/kenkyu${ext}"
-          scripts/fetch-python.sh "$GOOS" "$GOARCH" "$stage"
-          base="kenkyu-bundle_${version}_${GOOS}_${GOARCH}"
-          if [ "$GOOS" = windows ]; then
-            (cd "$(dirname "$stage")" && zip -qr "$GITHUB_WORKSPACE/dist/$base.zip" kenkyu)
-          else
-            tar -czf "dist/$base.tar.gz" -C "$(dirname "$stage")" kenkyu
-          fi
+          go build -trimpath -ldflags="-s -w" -o "dist/kensen_${GOOS}_${GOARCH}${ext}" .
 
       - uses: actions/upload-artifact@v7
         with:
-          name: kenkyu-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/*
+          name: kensen-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: kensen/dist/*
           if-no-files-found: error
 
   release:
