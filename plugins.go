@@ -40,11 +40,11 @@ func ensurePlugins() {
 	for _, name := range plugins {
 
 		wg.Add(1)
-		go func() {
+		go func(name string) {
 			defer wg.Done()
 			ensurePlugin(name)
 			wg.Done()
-		}()
+		}(name)
 	}
 	wg.Wait()
 }
@@ -139,12 +139,10 @@ func updateMetadata(name string, version string) error {
 func startPlugins() {
 	var wg sync.WaitGroup
 
-	for name := range plugins {
+	for _, name := range plugins {
 		wg.Add(1)
-		go func() {
+		go func(name string) {
 			defer wg.Done()
-
-			name := longify_name(plugins[name])
 
 			// chmod +x the plugin file if linux or darwin
 			if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
@@ -164,7 +162,7 @@ func startPlugins() {
 			} else {
 				log.Printf("Successfully started %s", name)
 			}
-		}()
+		}(name)
 	}
 	wg.Wait()
 }
