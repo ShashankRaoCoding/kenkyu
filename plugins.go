@@ -58,7 +58,7 @@ func ensurePlugin(name string) {
 	}
 
 	if pluginExists(name) { // Check if the plugin is already downloaded
-		log.Printf("%s already exists, skipping download.", name)
+		log.Printf("%s already exists.", name)
 
 		if updateExists(name, latestTag) { // check if an update exists
 			log.Printf("An update for %s is available. Downloading the latest version.", name)
