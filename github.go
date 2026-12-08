@@ -52,6 +52,8 @@ func downloadPlugin(name string, tag string) error {
 	}
 	defer out.Close()
 
+	log.Println("Downloading from: %s", latestDownloadURL)
+
 	// Get the data
 	resp, err := http.Get(latestDownloadURL)
 	if err != nil {
