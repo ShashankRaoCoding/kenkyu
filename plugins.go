@@ -145,14 +145,19 @@ func startPlugins() {
 
 			// chmod +x the plugin file if linux or darwin
 			if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
-				err := os.Chmod(fmt.Sprintf(pluginPath, name, ""), 0755)
+				err := os.Chmod(fmt.Sprintf(pluginPath, name, name), 0755)
 				if err != nil {
 					log.Printf("Failed to chmod +x %s: %v", name, err)
 					return
 				}
 			}
 
-			cmd := exec.Command(fmt.Sprintf(pluginPath, name, ""))
+			ext := ""
+			if runtime.GOOS == "windows" {
+				ext = ".exe"
+			}
+
+			cmd := exec.Command(fmt.Sprintf(pluginPath, name, name+ext))
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			err := cmd.Run()
