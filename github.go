@@ -40,7 +40,12 @@ func downloadPlugin(name string, tag string) error {
 
 	filepath := fmt.Sprintf(pluginPath, name, name)
 
-	// Create the file
+	// Create the file and directory if it doesn't exist
+	err := os.MkdirAll(fmt.Sprintf(pluginPath, name, ""), os.ModePerm)
+	if err != nil {
+		return err
+	}
+
 	out, err := os.Create(filepath)
 	if err != nil {
 		return err
