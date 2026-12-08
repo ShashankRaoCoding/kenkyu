@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"runtime"
@@ -52,7 +53,7 @@ func downloadPlugin(name string, tag string) error {
 	}
 	defer out.Close()
 
-	log.Println("Downloading from: %s", latestDownloadURL)
+	log.Println("Downloading from: ", latestDownloadURL)
 
 	// Get the data
 	resp, err := http.Get(latestDownloadURL)
