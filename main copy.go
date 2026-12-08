@@ -12,23 +12,15 @@ import (
 )
 
 var pluginsDir = ".plugins"
-var baseURL = "https://github.com/ShashankRaoCoding/%s/releases/latest/download/%s"
+var api="https://api.github.com/repos/ShashankRaoCoding/%s/releases/latest"
 var plugins = []string{
 	"kensen",
 	"kenryu",
 }
 
-func longify_name(name string) string {
-	// Append OS and architecture to the plugin name
-	name += "_" + runtime.GOOS + "_" + runtime.GOARCH
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	return name
-}
-
 func pluginExists(name string) bool {
-	filepath := pluginsDir + "/" + name
+	// check if name_*_GOOS_GOARCH exists in pluginsDir
+	filepath := fmt.Sprintf("%s/%s_v*_%s_%s", pluginsDir, name, runtime.GOOS, runtime.GOARCH)
 	if _, err := os.Stat(filepath); os.IsNotExist(err) {
 		return false
 	}
@@ -48,16 +40,11 @@ func ensurePlugins() {
 
 	for _, name := range plugins {
 
-		// Append OS and architecture to the plugin name
-		// Create URL
-		long_name := longify_name(name)
-		url := fmt.Sprintf(baseURL, name, long_name)
-
 		// start downloads
 		wg.Add(1)
 		go func() {
 			// Check if the plugin already exists
-			if pluginExists(long_name) {
+			if pluginExists(name) {
 				log.Printf("%s already exists, skipping download.", name)
 
 				// check if an update exists 

@@ -12,29 +12,11 @@ import (
 )
 
 var pluginsDir = ".plugins"
-var baseURL = "https://github.com/ShashankRaoCoding/%s/releases/latest/download/%s"
+var api="https://api.github.com/repos/ShashankRaoCoding/%s/releases/latest"
 var plugins = []string{
 	"kensen",
 	"kenryu",
 }
-
-func main() {
-	fmt.Println("Thank you for downloading kenkyu. We're installing some plugins for you. This may take a few minutes depending on your internet speed.")
-
-	ensurePlugins()
-	startPlugins()
-
-}
-
-func longify_name(name string) string {
-	// Append OS and architecture to the plugin name
-	name += "_" + runtime.GOOS + "_" + runtime.GOARCH
-	if runtime.GOOS == "windows" {
-		name += ".exe"
-	}
-	return name
-}
-
 func pluginExists(name string) bool {
 	filepath := pluginsDir + "/" + name
 	if _, err := os.Stat(filepath); os.IsNotExist(err) {
