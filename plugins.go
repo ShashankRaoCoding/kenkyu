@@ -43,7 +43,6 @@ func ensurePlugins() {
 		go func(name string) {
 			defer wg.Done()
 			ensurePlugin(name)
-			wg.Done()
 		}(name)
 	}
 	wg.Wait()
@@ -146,14 +145,14 @@ func startPlugins() {
 
 			// chmod +x the plugin file if linux or darwin
 			if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
-				err := os.Chmod(pluginsDir+"/"+name, 0755)
+				err := os.Chmod(fmt.Sprintf(pluginPath, name, ""), 0755)
 				if err != nil {
 					log.Printf("Failed to chmod +x %s: %v", name, err)
 					return
 				}
 			}
 
-			cmd := exec.Command("./" + pluginsDir + "/" + name)
+			cmd := exec.Command(fmt.Sprintf(pluginPath, name, ""))
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
 			err := cmd.Run()
