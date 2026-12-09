@@ -1,0 +1,90 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: kensen
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: kensen/go.mod
+      - run: go vet ./...
+        working-directory: kensen
+      - run: go test ./...
+        working-directory: kensen
+
+  build:
+    name: build (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [linux, darwin, windows]
+        goarch: [amd64, arm64]
+    env:
+      CGO_ENABLED: "0" # modernc.org/sqlite is pure Go, so every target cross-compiles from Linux
+      GOOS: ${{ matrix.goos }}
+      GOARCH: ${{ matrix.goarch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: kensen
+      - uses: actions/checkout@v7
+        with:
+          repository: ShashankRaoCoding/kumo
+          path: kumo
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: kensen/go.mod
+
+      - name: Build
+        shell: bash
+        working-directory: kensen
+        run: |
+          ext=""; [ "$GOOS" = windows ] && ext=".exe"
+          version="${GITHUB_REF_NAME//\//-}"
+          # A bare binary per target, e.g. kensen_v0.1.2_windows_amd64.exe
+          mkdir -p dist
+          go build -trimpath -ldflags="-s -w" -o "dist/kensen_${version}_${GOOS}_${GOARCH}${ext}" .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kensen-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: kensen/dist/*
+          if-no-files-found: error
+
+  release:
+    name: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: dist/*
+          generate_release_notes: true
