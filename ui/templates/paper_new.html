@@ -1,0 +1,42 @@
+{{define "content"}}
+{{with .Data}}
+<h2>Add a paper</h2>
+<form method="post" action="/papers/lookup" class="lookup">
+  <label for="link">Link, DOI, PubMed ID or arXiv ID</label>
+  <fieldset role="group">
+    <input id="link" name="link" type="text" value="{{.Link}}" required autofocus
+      placeholder="https://doi.org/10.… · a journal, bioRxiv, arXiv or PubMed page · PMID 31234567">
+    <button type="submit">Look up</button>
+  </fieldset>
+  <small class="muted">kensen goes online only for this: doi.org for DOIs, NCBI for PubMed and PMC, otherwise the page itself.</small>
+</form>
+{{with .Err}}<p class="error" role="alert">{{.}}</p>{{end}}
+{{with .Existing}}
+  <p>Already in the library as {{template "copy" .Citekey}} · <a href="/papers/{{.ID}}">Open it</a> · <a href="/claims/new?paper={{query .Citekey}}">Add a claim from it</a></p>
+{{end}}
+
+{{if not .Existing}}
+<form method="post" action="/papers">
+  {{if .Found}}<p class="flash" role="status">Found on {{.Source}}. Check the details, then add it.</p>
+  {{else}}<p class="muted">Or fill in the details yourself.</p>{{end}}
+  <input type="hidden" name="link" value="{{.Link}}">
+  <label>Title <input name="title" value="{{.Paper.Title}}" required></label>
+  <label>Authors <small class="muted">Family, Given; Family, Given</small>
+    <input name="authors" value="{{.Paper.Authors}}"></label>
+  <div class="grid-row">
+    <label>Year <input name="year" value="{{.Paper.Year}}" inputmode="numeric"></label>
+    <label>Journal or venue <input name="venue" value="{{.Paper.Venue}}"></label>
+  </div>
+  <div class="grid-row">
+    <label>DOI <input name="doi" value="{{.Paper.DOI}}"></label>
+    <label>Citekey <small class="muted">match Mendeley's if you know it</small>
+      <input name="citekey" value="{{.Paper.Citekey}}" required></label>
+  </div>
+  <div class="actions">
+    <button type="submit" name="then" value="claim">Add paper, then a claim</button>
+    <button type="submit" name="then" value="paper" class="secondary">Add paper</button>
+  </div>
+</form>
+{{end}}
+{{end}}
+{{end}}

@@ -1,0 +1,54 @@
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>Count keywords</h2>
+  <p class="muted">What share of the papers for a PubMed query mention each keyword. Full text is read from PubMed Central for open-access papers and never saved.</p>
+</hgroup>
+
+<form method="post" action="/count" class="count-form">
+  <label>PubMed query
+    <input name="query" value="{{.Query}}" required autocomplete="off" spellcheck="false"
+           placeholder='(Drosophila AND "muscular dystrophy") NOT review'>
+  </label>
+  <label>Keywords, one per line
+    <textarea name="keywords" rows="4" required spellcheck="false" placeholder="RNAi
+screen*
+loss of function
+re:CRISPR|Cas9">{{.Keywords}}</textarea>
+  </label>
+  <small class="muted">Case-insensitive whole words. Spaces and hyphens are interchangeable, <code>*</code> matches any word ending (<code>screen*</code>: screen, screens, screening), and <code>re:</code> starts a regular expression.</small>
+  <fieldset class="count-modes">
+    <legend>Search</legend>
+    {{$mode := .Mode}}
+    {{range countModes}}
+    <label><input type="radio" name="mode" value="{{.Value}}"{{if eq .Value $mode}} checked{{end}}> {{.Label}} <small class="muted">{{.Help}}</small></label>
+    {{end}}
+    <label><input type="checkbox" name="include_title" value="1"{{if .IncludeTitle}} checked{{end}}> Titles as well</label>
+  </fieldset>
+  {{with .Err}}<p class="error" role="alert">{{.}}</p>{{end}}
+  <button type="submit">Count</button>
+  <small class="muted">This runs in the background: NCBI allows a few requests a second, so a few thousand papers take minutes, and full text longer.</small>
+</form>
+
+{{if .Runs}}
+<h3>Counts</h3>
+<table class="count-runs">
+  <thead><tr><th>Query</th><th>Keywords</th><th>Result</th><th>Started</th></tr></thead>
+  <tbody>
+  {{range .Runs}}
+  <tr>
+    <td><a href="/count/{{.ID}}">{{short .Query 70}}</a><br><small class="muted">{{modeLabel .Mode}}{{if .IncludeTitle}}, with titles{{end}}</small></td>
+    <td><small>{{join .Keywords " · "}}</small></td>
+    <td>
+      {{if eq .Status "done"}}{{with .Summary}}<small>{{plural .Searched "paper" "papers"}} searched{{with index .Rows 0}}; {{.Keyword}} {{.Ratio}}{{end}}</small>{{end}}
+      {{else if eq .Status "running"}}<small aria-busy="true">Running…</small>
+      {{else}}<small class="muted">{{.Status}}</small>{{end}}
+    </td>
+    <td class="muted"><small>{{.CreatedAt}} UTC</small></td>
+  </tr>
+  {{end}}
+  </tbody>
+</table>
+{{end}}
+{{end}}
+{{end}}

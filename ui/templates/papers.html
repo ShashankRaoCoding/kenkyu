@@ -1,0 +1,46 @@
+{{define "content"}}
+{{with .Data}}
+<h2>Papers</h2>
+<form method="post" action="/papers/lookup" class="lookup">
+  <fieldset role="group">
+    <input name="link" type="text" placeholder="Add a paper: paste a DOI, or a journal, bioRxiv, arXiv or PubMed link" required>
+    <button type="submit">Add</button>
+  </fieldset>
+</form>
+<details class="bookmarklet"{{if not .Papers}} open{{end}}>
+  <summary>Add papers straight from a journal page</summary>
+  <p>Drag this button to your bookmarks bar:
+    <a class="bookmarklet-link" href="{{.Bookmarklet}}" data-bookmarklet title="Drag me to your bookmarks bar">+ kensen</a>
+    <small class="muted" hidden data-bookmarklet-hint>Drag it to the bookmarks bar rather than clicking it here.</small></p>
+  <p class="muted">On a paper's page, click it and kensen opens in a new tab with the details filled in, ready to check and add.
+    It reads the page you already have open, so it works on journals that block kensen and with your institution's login.</p>
+  <p class="muted"><small>Bookmarks bar hidden? Ctrl+Shift+B (Cmd+Shift+B on a Mac).
+    Can't drag? <button type="button" class="copy" data-copy="{{.BookmarkletCode}}" title="Copy the bookmark's code">copy the code</button>,
+    make a new bookmark and paste it as the address.
+    The bookmark points at {{.Base}}; if you start kensen on another address, add it again.</small></p>
+</details>
+<input type="search" name="q" value="{{.Filter}}" placeholder="Filter by citekey, author, title, venue or DOI"
+  hx-get="/papers" hx-trigger="input changed delay:200ms, search" hx-target="#paper-rows" hx-push-url="true">
+{{if or .Papers .Filter}}
+<table>
+  <thead><tr><th>Citekey</th><th>Paper</th><th>Year</th><th>Claims</th></tr></thead>
+  <tbody id="paper-rows">{{template "paper_rows" .}}</tbody>
+</table>
+{{else}}
+<p>No papers yet. <a href="/import">Import a .bib file</a> exported from Mendeley, or paste a link above.</p>
+{{end}}
+{{end}}
+{{end}}
+
+{{define "paper_rows"}}
+{{range .Papers}}
+<tr>
+  <td>{{template "copy" .Citekey}}</td>
+  <td><a href="/papers/{{.ID}}">{{.Title}}</a><br><small class="muted">{{short .Authors 120}}{{with .Venue}} · {{.}}{{end}}</small></td>
+  <td>{{.Year}}</td>
+  <td>{{.ClaimCount}}</td>
+</tr>
+{{else}}
+<tr><td colspan="4" class="muted">No papers match.</td></tr>
+{{end}}
+{{end}}

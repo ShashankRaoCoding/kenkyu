@@ -1,0 +1,84 @@
+{{define "actions"}}
+{{with .Data}}{{if eq .Run.Status "done"}}
+<a class="tb-btn" href="/count/{{.Run.ID}}/summary.csv" title="Download the ratios as CSV">Summary CSV</a>
+<a class="tb-btn" href="/count/{{.Run.ID}}/papers.csv" title="Download one row per paper as CSV">Papers CSV</a>
+{{end}}{{end}}
+{{end}}
+
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>{{.Run.Query}}</h2>
+  <p class="muted">{{modeLabel .Run.Mode}}{{if .Run.IncludeTitle}}, with titles{{end}} · keywords: {{join .Run.Keywords " · "}} · started {{.Run.CreatedAt}} UTC</p>
+</hgroup>
+
+{{if eq .Run.Status "running"}}
+  {{template "count_status" .}}
+{{else if eq .Run.Status "done"}}
+  {{with .Summary}}
+  <p class="muted"><small>{{.Found}} papers match in PubMed{{if gt .Found .Read}}, the first {{.Read}} read{{end}}. {{plural .Searched "paper" "papers"}} searched ({{.Sources}}); papers with nothing to search are left out of the totals.</small></p>
+  <table class="count-table">
+    <thead><tr><th>Keyword</th><th>Papers</th><th>%</th><th class="bar-col"></th></tr></thead>
+    <tbody>
+    {{range $i, $r := .Rows}}
+      {{$show := printf "%d" $i}}{{if eq $r.Keyword "ANY keyword"}}{{$show = "any"}}{{else if eq $r.Keyword "ALL keywords"}}{{$show = "all"}}{{end}}
+      <tr{{if eq $show $.Data.Show}} class="current"{{end}}>
+        <td><a href="?show={{$show}}" title="List the papers">{{$r.Keyword}}</a></td>
+        <td>{{$r.Ratio}}</td>
+        <td>{{printf "%.1f" $r.Percent}}</td>
+        <td class="bar-col"><span class="ratio-bar"><span style="{{bar $r.Percent}}"></span></span></td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  {{end}}
+
+  <h3>Papers mentioning {{.Label}} <small class="muted">{{.Matched}}</small></h3>
+  {{if gt .Matched (len .Papers)}}<p class="muted"><small>The first {{len .Papers}} are listed; the papers CSV has them all.</small></p>{{end}}
+  {{if .Papers}}
+  <ol class="count-papers">
+  {{range .Papers}}
+    <li>
+      <p class="paper-line">
+        <a href="https://pubmed.ncbi.nlm.nih.gov/{{.PMID}}/" target="_blank" rel="noopener">{{with .Authors}}{{.}}{{else}}PMID {{.PMID}}{{end}}{{with .Year}} ({{.}}){{end}}</a>
+        <span class="muted">{{short .Title 120}}{{with .Journal}} · <em>{{.}}</em>{{end}}</span>
+      </p>
+      <p class="count-hits"><small>
+        {{$p := .}}{{range $i, $k := $.Data.Run.Keywords}}{{if index $p.Hits $i}}<span class="kw">{{$k}}</span>{{end}}{{end}}
+        <span class="muted">in {{.Source}}</span>
+      </small></p>
+      {{if .Existing}}<p><small>In your library as <a href="/papers/{{.Existing.ID}}">{{.Existing.Citekey}}</a></small></p>
+      {{else}}
+      <form hx-post="/count/{{$.Data.Run.ID}}/add" hx-target="this" hx-swap="outerHTML" class="inline">
+        <input type="hidden" name="pmid" value="{{.PMID}}">
+        <button type="submit" class="secondary">Add to library</button>
+      </form>
+      {{end}}
+    </li>
+  {{end}}
+  </ol>
+  {{else}}<p class="muted">None.</p>{{end}}
+{{else}}
+  <p class="error">{{if eq .Run.Status "stopped"}}This count was stopped{{else}}This count failed{{end}}{{with .Run.Error}}: {{.}}{{end}}</p>
+  {{with .Run.Progress}}<p class="muted"><small>Last step: {{.}}</small></p>{{end}}
+{{end}}
+
+<form method="post" action="/count/{{.Run.ID}}/delete" class="inline count-delete"
+      onsubmit="return confirm('Delete this count?')">
+  <button type="submit" class="link-btn danger">delete this count</button>
+</form>
+{{end}}
+{{end}}
+
+{{define "count_status"}}
+<div id="count-status" hx-get="/count/{{.Run.ID}}/status" hx-trigger="every 1s" hx-swap="outerHTML">
+  <p aria-busy="true">Counting… <span class="muted">{{with .Run.Progress}}{{.}}{{else}}asking PubMed{{end}}</span></p>
+  <form method="post" action="/count/{{.Run.ID}}/stop" class="inline"><button type="submit" class="secondary">Stop</button></form>
+</div>
+{{end}}
+
+{{define "count_added"}}
+{{if .Err}}<p class="error"><small>{{.Err}}</small></p>
+{{else}}<p class="linked"><small>{{if .Added}}Added as{{else}}Already in your library as{{end}} <a href="/papers/{{.Paper.ID}}">{{.Paper.Citekey}}</a></small></p>
+{{end}}
+{{end}}
