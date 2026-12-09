@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kensen/internal/xmltree"
+	"github.com/ShashankRaoCoding/kenkyu/internal/xmltree"
 )
 
 const pmcXML = `<article xmlns:xlink="http://www.w3.org/1999/xlink"><front><article-meta>

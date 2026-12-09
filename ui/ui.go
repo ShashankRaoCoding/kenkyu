@@ -1,4 +1,4 @@
-// Package ui is kensen's browser interface: server-rendered HTML with htmx
+// Package ui is kenkyu's browser interface: server-rendered HTML with htmx
 // for live search, styled by Pico's classless CSS. Everything, including
 // htmx and Pico, is embedded so it runs offline.
 package ui
@@ -18,14 +18,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ShashankRaoCoding/kensen/bib"
-	"github.com/ShashankRaoCoding/kensen/challenge"
-	"github.com/ShashankRaoCoding/kensen/flow"
-	"github.com/ShashankRaoCoding/kensen/lookup"
-	"github.com/ShashankRaoCoding/kensen/pubmed"
-	"github.com/ShashankRaoCoding/kensen/search"
-	"github.com/ShashankRaoCoding/kensen/server"
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/bib"
+	"github.com/ShashankRaoCoding/kenkyu/challenge"
+	"github.com/ShashankRaoCoding/kenkyu/flow"
+	"github.com/ShashankRaoCoding/kenkyu/lookup"
+	"github.com/ShashankRaoCoding/kenkyu/pubmed"
+	"github.com/ShashankRaoCoding/kenkyu/search"
+	"github.com/ShashankRaoCoding/kenkyu/server"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
 //go:embed templates/*.html
@@ -121,7 +121,7 @@ func groupLinks(ls []store.Link) []LinkGroup {
 func New(st *store.Store, logger *log.Logger) (*UI, error) {
 	u := &UI{st: st, pages: map[string]*template.Template{}, log: logger, res: &lookup.Resolver{}, pubmed: &challenge.Client{}, countClient: &pubmed.Client{}}
 	// No count can be running yet; any marked running were cut off when
-	// kensen last stopped.
+	// kenkyu last stopped.
 	if st != nil {
 		if err := st.StopRunningCounts(); err != nil {
 			return nil, err
@@ -557,7 +557,7 @@ type papersData struct {
 	Filter string
 	Papers []store.Paper
 
-	// The "+ kensen" bookmark, built for the address this page was served on.
+	// The "+ kenkyu" bookmark, built for the address this page was served on.
 	Base            string
 	Bookmarklet     template.URL // for the draggable link
 	BookmarkletCode string       // for the copy button
@@ -621,7 +621,7 @@ func (u *UI) renderNewPaper(w http.ResponseWriter, r *http.Request, d newPaperDa
 
 func (u *UI) newPaperPage(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	// Sent by the "+ kensen" bookmarklet: the page's address and its meta tags.
+	// Sent by the "+ kenkyu" bookmarklet: the page's address and its meta tags.
 	// This only fills in the form; nothing is saved until the user presses Add.
 	if from := strings.TrimSpace(q.Get("from")); from != "" {
 		d := newPaperData{Link: from}

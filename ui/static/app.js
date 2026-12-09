@@ -19,8 +19,8 @@ document.addEventListener("click", async (ev) => {
 });
 
 
-// The "+ kensen" bookmarklet link is meant to be dragged to the bookmarks
-// bar; clicking it on kensen's own page would do nothing useful.
+// The "+ kenkyu" bookmarklet link is meant to be dragged to the bookmarks
+// bar; clicking it on kenkyu's own page would do nothing useful.
 document.addEventListener("click", (ev) => {
   const a = ev.target.closest("[data-bookmarklet]");
   if (!a) return;
@@ -31,8 +31,8 @@ document.addEventListener("click", (ev) => {
 
 // ---------- remembered settings ----------
 const store = {
-  get: (k) => { try { return localStorage.getItem("kensen-" + k); } catch { return null; } },
-  set: (k, v) => { try { v == null ? localStorage.removeItem("kensen-" + k) : localStorage.setItem("kensen-" + k, v); } catch {} },
+  get: (k) => { try { return localStorage.getItem("kenkyu-" + k); } catch { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem("kenkyu-" + k) : localStorage.setItem("kenkyu-" + k, v); } catch {} },
 };
 const root = document.documentElement;
 

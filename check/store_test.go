@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
 // The same checks against a real library: FTS5 ranking, Porter stemming and

@@ -1,4 +1,4 @@
-"""Node functions for kensen's Flow tests (numpy and matplotlib only)."""
+"""Node functions for kenkyu's Flow tests (numpy and matplotlib only)."""
 
 import numpy as np
 from matplotlib.figure import Figure

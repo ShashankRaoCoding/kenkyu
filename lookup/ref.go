@@ -3,7 +3,7 @@
 // page that carries the standard citation_* meta tags.
 //
 // Parsing a link (ParseRef) is pure. Resolving it (Resolver) is the only
-// part of kensen that goes online, and only when you ask it to.
+// part of kenkyu that goes online, and only when you ask it to.
 package lookup
 
 import (

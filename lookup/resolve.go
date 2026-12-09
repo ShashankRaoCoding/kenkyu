@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ShashankRaoCoding/kensen/pubmed"
+	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 )
 
 // Resolver fetches metadata for a Ref. The zero value is ready to use; the
@@ -25,7 +25,7 @@ type Resolver struct {
 const (
 	defaultDOIBase   = "https://doi.org/"
 	defaultEUtilBase = pubmed.DefaultBase
-	defaultUA        = "kensen (https://github.com/ShashankRaoCoding/kensen)"
+	defaultUA        = "kenkyu (https://github.com/ShashankRaoCoding/kenkyu)"
 	maxBody          = 4 << 20
 )
 
@@ -125,7 +125,7 @@ func (r *Resolver) byNCBI(ctx context.Context, db, id, label string) (Meta, erro
 	base := or(r.EUtilBase, defaultEUtilBase)
 	nc := &pubmed.Client{Base: base}
 	if base == pubmed.DefaultBase {
-		// One rate limit for every NCBI call kensen makes.
+		// One rate limit for every NCBI call kenkyu makes.
 		if err := pubmed.Throttle(ctx, nc.Params(nil).Get("api_key") != ""); err != nil {
 			return Meta{}, err
 		}
@@ -156,7 +156,7 @@ func (r *Resolver) byPage(ctx context.Context, link string) (Meta, error) {
 	b, final, err := r.get(ctx, link, "text/html,application/xhtml+xml", hostOf(link))
 	var he *httpError
 	if errors.As(err, &he) && (he.Status == http.StatusForbidden || he.Status == http.StatusUnauthorized) {
-		return Meta{}, fmt.Errorf("%s would not let kensen read the page (%d); paste the paper's DOI instead", he.What, he.Status)
+		return Meta{}, fmt.Errorf("%s would not let kenkyu read the page (%d); paste the paper's DOI instead", he.What, he.Status)
 	}
 	if err != nil {
 		return Meta{}, err
@@ -186,7 +186,7 @@ func (r *Resolver) byPage(ctx context.Context, link string) (Meta, error) {
 }
 
 // FromPage reads the <meta> tags of a page the user already has open, as
-// sent by the "+ kensen" bookmarklet, so kensen never fetches the page
+// sent by the "+ kenkyu" bookmarklet, so kenkyu never fetches the page
 // itself: publishers that block programs, or that need the user's
 // institutional login, still work. A DOI in the tags is looked up on doi.org
 // for fuller details, the same as a pasted link; if that fails, the page's

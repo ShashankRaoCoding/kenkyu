@@ -34,7 +34,7 @@ func TestCountRuns(t *testing.T) {
 		t.Errorf("list leaves out papers: %+v %v", list, err)
 	}
 
-	// A run left going when kensen stopped is marked stopped at start-up.
+	// A run left going when kenkyu stopped is marked stopped at start-up.
 	id2, _ := st.CreateCountRun("x", []string{"y"}, false, "")
 	if err := st.StopRunningCounts(); err != nil {
 		t.Fatal(err)

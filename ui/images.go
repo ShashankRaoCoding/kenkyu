@@ -14,8 +14,8 @@ import (
 
 const maxImageBytes = 25 << 20
 
-// imageTypes are the formats kensen stores, by sniffed content type. SVG is
-// left out: it can carry script, and these are served from kensen's origin.
+// imageTypes are the formats kenkyu stores, by sniffed content type. SVG is
+// left out: it can carry script, and these are served from kenkyu's origin.
 var imageTypes = map[string]string{
 	"image/png": "png", "image/jpeg": "jpg", "image/gif": "gif", "image/webp": "webp", "image/bmp": "bmp",
 }
@@ -44,7 +44,7 @@ func (u *UI) uploadImage(w http.ResponseWriter, r *http.Request) {
 	}
 	mime := http.DetectContentType(data)
 	if _, ok := imageTypes[mime]; !ok {
-		http.Error(w, "kensen keeps PNG, JPEG, GIF, WebP and BMP images", http.StatusUnsupportedMediaType)
+		http.Error(w, "kenkyu keeps PNG, JPEG, GIF, WebP and BMP images", http.StatusUnsupportedMediaType)
 		return
 	}
 	name := strings.TrimSpace(hdr.Filename)

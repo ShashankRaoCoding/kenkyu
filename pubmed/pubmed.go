@@ -1,4 +1,4 @@
-// Package pubmed is kensen's one client for NCBI E-utilities: searching
+// Package pubmed is kenkyu's one client for NCBI E-utilities: searching
 // PubMed and reading its records. Every tool that asks NCBI goes through
 // it, so they share NCBI's rate limit (3 requests a second, or 10 with an
 // API key) instead of each keeping its own.
@@ -27,7 +27,7 @@ import (
 const DefaultBase = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 
 const (
-	defaultUA = "kensen (https://github.com/ShashankRaoCoding/kensen)"
+	defaultUA = "kenkyu (https://github.com/ShashankRaoCoding/kenkyu)"
 	maxBody   = 64 << 20
 	// MaxSearch is the most PMIDs one ESearch returns.
 	MaxSearch  = 10000
@@ -67,7 +67,7 @@ func (c *Client) Params(v url.Values) url.Values {
 	if v == nil {
 		v = url.Values{}
 	}
-	v.Set("tool", "kensen")
+	v.Set("tool", "kenkyu")
 	email := c.Email
 	if email == "" {
 		email = os.Getenv("NCBI_EMAIL")

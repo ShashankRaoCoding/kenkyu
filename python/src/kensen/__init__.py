@@ -1,4 +1,4 @@
-"""Installer for kensen: fetches the release binary for this system and runs it."""
+"""Installer for kenkyu: fetches the release binary for this system and runs it."""
 
 from ._version import TAG
 

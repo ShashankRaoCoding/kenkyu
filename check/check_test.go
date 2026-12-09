@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
 // fake returns the same hits for every search.

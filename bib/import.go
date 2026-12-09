@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
-// ToPaper maps a BibTeX entry onto kensen's Paper.
+// ToPaper maps a BibTeX entry onto kenkyu's Paper.
 func ToPaper(e Entry) store.Paper {
 	venue := e.Get("journal")
 	for _, f := range []string{"journaltitle", "booktitle", "publisher", "school", "institution"} {
@@ -34,7 +34,7 @@ func ToPaper(e Entry) store.Paper {
 type Report struct {
 	Added, Updated int
 	Errors         []string
-	// A DOI already in the library under a different citekey. kensen does
+	// A DOI already in the library under a different citekey. kenkyu does
 	// not merge or re-key these; they are listed so you can decide.
 	DOIClashes []string
 }

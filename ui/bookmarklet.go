@@ -7,8 +7,8 @@ import (
 
 // bookmarkletJS runs on the page the user is reading. It collects the
 // citation meta tags (Highwire citation_*, Dublin Core, PRISM; the long
-// citation_reference list is left out) and opens kensen's "Add a paper"
-// form with them, where lookup.FromPage reads them. kensen never fetches
+// citation_reference list is left out) and opens kenkyu's "Add a paper"
+// form with them, where lookup.FromPage reads them. kenkyu never fetches
 // the page, so publishers that block programs or need an institutional
 // login still work. Nothing is saved until the user presses Add.
 //
@@ -21,8 +21,8 @@ const bookmarkletJS = `const k=e=>e.getAttribute('name')||e.getAttribute('proper
 	`const u=BASE+'/papers/new?from='+encodeURIComponent(location.href)+'&meta='+encodeURIComponent(m);` +
 	`window.open(u,'_blank')||(location.href=u);`
 
-// Bookmarklet returns the javascript: address of the "+ kensen" bookmark for
-// a kensen served at base, e.g. "http://127.0.0.1:8406".
+// Bookmarklet returns the javascript: address of the "+ kenkyu" bookmark for
+// a kenkyu served at base, e.g. "http://127.0.0.1:8406".
 func Bookmarklet(base string) string {
 	// Everything sits inside one function so clicking twice on the same
 	// page does not redeclare BASE, and the bookmark returns undefined
@@ -32,7 +32,7 @@ func Bookmarklet(base string) string {
 
 // bookmarkletURL marks the bookmarklet as safe for an href. html/template
 // otherwise replaces javascript: addresses with "#ZgotmplZ"; this one is
-// built only from the constant above and kensen's own address.
+// built only from the constant above and kenkyu's own address.
 func bookmarkletURL(base string) template.URL {
 	return template.URL(Bookmarklet(base))
 }

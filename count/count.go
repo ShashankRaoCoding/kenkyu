@@ -1,7 +1,7 @@
 // Package count measures what share of the papers for a PubMed query
 // mention each keyword: in their abstracts, or for open-access papers in
 // their full text or just their Methods sections from PubMed Central. It is
-// kazu, brought into kensen: the same keyword rules and the same ratios.
+// kazu, brought into kenkyu: the same keyword rules and the same ratios.
 // Full text is read in memory and never saved; nothing is cached, so every
 // run reads PubMed afresh.
 package count
@@ -15,7 +15,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kensen/pubmed"
+	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 )
 
 // Options is one count.
