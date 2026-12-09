@@ -1,3 +1,5 @@
+# Code is being revised. Do not download. 
+
 # kensen 研究
 
 > Write a sentence. Kensen suggests a citation. 
