@@ -1,0 +1,80 @@
+{{define "actions"}}
+<span class="muted" id="save-state" aria-live="polite">Saved</span>
+<button type="button" class="tb-btn findings" id="findings" hidden title="Argument checks: show the next one (F8)"></button>
+<a class="tb-btn" href="/write/{{.Data.Doc.ID}}/download" title="Download as Markdown">Download .md</a>
+<button type="button" class="tb-btn" data-toggle-panel title="Show or hide suggestions">Suggestions</button>
+{{end}}
+
+{{define "content"}}
+{{with .Data}}
+<div class="write">
+  <div class="write-main">
+    <input id="doc-title" class="doc-title" value="{{.Doc.Title}}" aria-label="Title" autocomplete="off">
+    <div id="editor"></div>
+    <section id="references" class="references">
+      <h3>References</h3>
+      <p class="muted" id="ref-empty">Cite a paper with <code>[@citekey]</code>, or with a suggestion, and it is listed here.</p>
+      <ol id="ref-list"></ol>
+    </section>
+  </div>
+  <aside class="write-side" aria-label="Suggestions">
+    <div class="side-sticky">
+      <div class="side-head"><h4>Suggestions</h4>
+        <span><button type="button" class="text-btn" id="suggest-now" title="Search again for the sentence at the cursor">Refresh</button>
+        <button type="button" class="text-btn" data-toggle-panel title="Hide suggestions">Hide</button></span></div>
+      <div id="suggestions" aria-live="polite">
+        <p class="muted">Finish a sentence and the claims that back it appear here. Click a paper to cite it.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+<aside class="flow-panel" id="flow-panel" hidden aria-label="Flow">
+  <div class="fp-resize" id="fp-resize" title="Drag to resize"></div>
+  <div class="fp-head">
+    <span class="fp-kicker">Flow</span>
+    <a id="fp-name" class="fp-name" target="_blank" title="Open the flow on its own page"></a>
+    <button type="button" class="text-btn" id="fp-close" title="Close (Esc)">Close</button>
+  </div>
+  <div class="fp-bar" id="fp-bar"></div>
+  <div class="fp-pick" id="fp-pick" hidden>
+    <p class="muted">Choose the flow the figure comes from.</p>
+    <ul id="fp-flows" class="fp-flows"></ul>
+    <form id="fp-new" class="fp-new" role="group">
+      <input name="name" placeholder="New flow name" autocomplete="off" aria-label="New flow name">
+      <button type="submit">New flow</button>
+    </form>
+  </div>
+  <iframe id="fp-frame" class="fp-frame" title="Flow canvas" hidden></iframe>
+</aside>
+<script type="application/json" id="doc-data">{{.JSON}}</script>
+<script src="/static/editor.js"></script>
+<script src="/static/write.js"></script>
+{{end}}
+{{end}}
+
+{{define "suggestions"}}
+{{if .Err}}<p class="error">Search failed: {{.Err}}</p>{{end}}
+{{if .Query.Terms}}
+  {{if .Hits}}
+  <ol class="suggest">
+  {{range .Hits}}
+    <li>
+      <p class="claim-text"><a href="/claims/{{.Claim.ID}}" target="_blank">{{highlight .Highlight}}</a></p>
+      {{range groupLinks .Links}}
+        <div class="suggest-group">{{template "badge" .Type}}
+          {{range .Links}}<button type="button" class="cite-btn" data-cite="{{.Paper.Citekey}}" title="Cite {{.Paper.Citekey}}: {{.Paper.Title}}">{{firstAuthor .Paper.Authors}}{{with .Paper.Year}}, {{.}}{{end}}</button>{{end}}
+        </div>
+      {{else}}
+        <p class="muted"><small>No papers linked yet. <a href="/claims/{{.Claim.ID}}" target="_blank">Add one</a>.</small></p>
+      {{end}}
+    </li>
+  {{end}}
+  </ol>
+  {{else}}
+  <p class="muted">No claims match “{{short .Query.Sentence 80}}”.</p>
+  {{end}}
+  <p><small><a href="/claims/new?text={{query .Query.Sentence}}" target="_blank">Add this sentence as a claim</a> · <a href="/papers/new" target="_blank">Add a paper</a></small></p>
+{{else}}
+  <p class="muted">Finish a sentence and the claims that back it appear here. Click a paper to cite it.</p>
+{{end}}
+{{end}}

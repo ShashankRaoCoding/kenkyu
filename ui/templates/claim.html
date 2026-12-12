@@ -1,0 +1,68 @@
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>Claim #{{.Claim.ID}}</h2>
+  <p class="muted">{{plural (len .Links) "paper" "papers"}} · updated {{.Claim.UpdatedAt}} UTC</p>
+</hgroup>
+<blockquote class="claim-big">{{.Claim.Text}}</blockquote>
+<p>{{template "tags" .Claim.TagList}}</p>
+{{with .Claim.Note}}<p class="note">{{.}}</p>{{end}}
+
+<h3>Evidence</h3>
+<p><a href="/claims/{{.Claim.ID}}/challenge">Look for evidence against this claim</a> <small class="muted">searches PubMed</small></p>
+{{if .Links}}
+  {{$claimID := .Claim.ID}}
+  {{range groupLinks .Links}}
+    <section class="evidence">
+      <h4>{{template "badge" .Type}} <small class="muted">{{len .Links}}</small></h4>
+      <ul>
+      {{range .Links}}
+        <li>
+          {{template "paper_line" .}}
+          {{with .Quote}}<blockquote class="quote">{{.}}</blockquote>{{end}}
+          <form method="post" action="/links/{{.ID}}/delete" class="inline">
+            <input type="hidden" name="back" value="/claims/{{$claimID}}">
+            <button type="submit" class="link-btn danger">remove</button>
+          </form>
+        </li>
+      {{end}}
+      </ul>
+    </section>
+  {{end}}
+  {{if eq (len .Links) 1}}<p class="warn">Single-source claim: it rests on one paper.</p>{{end}}
+{{else}}
+  <p class="muted">No papers linked yet.</p>
+{{end}}
+
+<details {{if not .Links}}open{{end}}>
+  <summary>Link a paper</summary>
+  <form method="post" action="/claims/{{.Claim.ID}}/links">
+    <label>Paper <input name="paper" list="paperlist" required autocomplete="off" placeholder="citekey, author or title"></label>
+    <datalist id="paperlist">
+      {{range .Papers}}<option value="{{.Citekey}} — {{short .Title 80}}">{{.Authors}} {{.Year}}</option>{{end}}
+    </datalist>
+    <div class="grid-row">
+      <label>Link type
+        <select name="type">{{range linkTypes}}<option value="{{.}}">{{.}}</option>{{end}}</select>
+      </label>
+      <label>Page <input name="page"></label>
+    </div>
+    <label>Quote <textarea name="quote" rows="2"></textarea></label>
+    <button type="submit">Link paper</button>
+  </form>
+</details>
+
+<details>
+  <summary>Edit claim</summary>
+  <form method="post" action="/claims/{{.Claim.ID}}">
+    <label>Claim <textarea name="text" rows="3" required>{{.Claim.Text}}</textarea></label>
+    <label>Tags <input name="tags" value="{{.Claim.Tags}}"></label>
+    <label>Note <textarea name="note" rows="2">{{.Claim.Note}}</textarea></label>
+    <button type="submit">Save</button>
+  </form>
+  <form method="post" action="/claims/{{.Claim.ID}}/delete" onsubmit="return confirm('Delete this claim and its links? Papers are kept.')">
+    <button type="submit" class="secondary danger">Delete claim</button>
+  </form>
+</details>
+{{end}}
+{{end}}

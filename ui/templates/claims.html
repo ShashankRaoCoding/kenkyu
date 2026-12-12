@@ -1,0 +1,24 @@
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>Claims{{with .Tag}} tagged <span class="tag">{{.}}</span>{{end}}</h2>
+  <p class="muted">{{plural (len .Claims) "claim" "claims"}}{{if .Tag}} · <a href="/claims">show all</a>{{end}}</p>
+</hgroup>
+{{if .Claims}}
+<table>
+  <thead><tr><th>Claim</th><th>Tags</th><th>Papers</th></tr></thead>
+  <tbody>
+  {{range .Claims}}
+    <tr>
+      <td><a href="/claims/{{.ID}}">{{.Text}}</a></td>
+      <td>{{template "tags" .TagList}}</td>
+      <td class="{{if eq .PaperCount 0}}warn{{end}}">{{.PaperCount}}</td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+{{else}}
+<p>No claims yet. <a href="/claims/new">Add one</a>, or seed a library from a finished .docx with <code>kensen seed</code>.</p>
+{{end}}
+{{end}}
+{{end}}

@@ -1,0 +1,181 @@
+# kensen 研究
+
+> Write a sentence. Kensen suggests a citation. 
+
+A local, LLM-free claim library: annotate papers with the claims they support, then search those claims while writing.
+
+**Write the sentence, find the citation.**
+
+Unlike traditional citation managers that organise *papers*, kensen organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
+
+
+## Install
+
+```
+pip install kensen
+kensen
+```
+
+The first `kensen` run downloads the binary for your system from the matching release, checks it against `SHA256SUMS`, keeps it and starts it. Or download it yourself:
+
+Download the binary for your system from [Releases](https://github.com/ShashankRaoCoding/kensen/releases): `windows` (`.exe`), `darwin` (macOS) or `linux`, and `amd64` (Intel/AMD) or `arm64` (Apple Silicon, ARM). Then run it.
+
+- **Windows:** double-click the `.exe`. If SmartScreen warns, choose **More info → Run anyway**.
+- **macOS:** `chmod +x kensen_*_darwin_*`, then `xattr -d com.apple.quarantine kensen_*_darwin_*` so Gatekeeper lets the unsigned binary run.
+- **Linux:** `chmod +x kensen_*_linux_*`.
+
+`SHA256SUMS` in each release lets you check the download.
+
+## Build
+
+```sh
+go mod tidy          # first time: fetches modernc.org/sqlite (pure Go, no cgo)
+go build
+./kensen --open      # serves http://127.0.0.1:8406 and opens it
+```
+
+It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three features go online, and only when you use them: adding a paper from a link, looking for evidence against a claim, and counting keywords in PubMed. All three share one PubMed client and keep together within NCBI's rate limit (3 requests a second, or 10 with an API key). NCBI asks heavy users for an email and a key: set `$NCBI_EMAIL` and `$NCBI_API_KEY`. The whole library is one SQLite file: `--db FILE`, else `$KENSEN_DB`, else `./kensen.db`.
+
+## Use
+
+1. **Import papers.** In Mendeley, export your library as BibTeX, then use **Import** in the UI or run `kensen import library.bib`. Importing again updates papers by citekey. A DOI that already exists under a different citekey is reported and left alone.
+   **Or add one paper from a link.** On **Papers** (or `/papers/new`), paste a DOI or a link and press **Add**. kensen fills in title, authors, year and journal so you can check them, then **Add paper, then a claim** takes you straight to writing claims. It understands:
+   - DOIs, typed or as doi.org links, and publisher pages with the DOI in the address (bioRxiv/medRxiv, Wiley, Springer, PLOS, Frontiers, Science, PNAS, Taylor & Francis, nature.com…)
+   - arXiv links and IDs, PubMed links and PMIDs, PMC links and PMCIDs, Europe PMC links
+   - any other article page that carries the standard `citation_*` meta tags (most journals). Some publishers block programs from reading their pages; paste the DOI instead.
+
+   Metadata comes from doi.org (Crossref, DataCite), or NCBI for PubMed and PMC. The citekey is made the way Mendeley Desktop makes them (`Smith2020`, then `Smith2020a`), so it often matches the key Mendeley will give the paper; you can change it before saving. A DOI that is already in the library is never added twice. From a terminal: `kensen add <link>…` (`--dry-run` to preview, `--key` to choose the citekey).
+
+   **Or add the paper you're reading.** On **Papers**, drag **+ kensen** to your bookmarks bar. On a paper's page, click it: kensen opens with the details filled in, ready to check and add, the way Mendeley's Web Importer does but with no browser extension. It reads the citation tags of the page you already have open, so it also works on journals that block programs and with your institution's login. If the page has no tags, kensen falls back to looking up its address.
+
+   If Mendeley later exports the same paper under a different citekey, `import` reports it as a DOI clash and leaves both as they are.
+2. **Add claims while reading.** On **Add claim**, pick a paper, write the claim in your own words, and set the link type, page, tags and an optional quote. As you type, similar claims already in the library appear. If one says the same thing, click **Link paper here** to add the paper to that claim instead of creating a duplicate.
+3. **Write in kensen.** **Write** holds your drafts: Markdown that styles itself as you type (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
+   - Cite with Pandoc-style keys, `[@Smith2020]` or `[@Smith2020; @Doe2019]` (type `[@` for completion). They show as *(Smith et al., 2020; Doe, 2019)*; click one to jump to it in the reference list, and ↩ there to jump back.
+   - Finish a sentence and the claims that back it appear beside it. Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
+   - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
+   - **Import .docx** on **Write** turns a Word draft into a new document: headings, lists, quotes, bold and italics carry over. Mendeley Desktop, Mendeley Cite and Zotero citations, and typed ones such as `(Smith et al., 2020)`, become `[@Smith2020]` when every paper they cite is in the library (import the .bib first); the rest keep their text and are listed after the import. The reference list and any table of contents are left out, since Write builds its own reference list. Tables come in as plain paragraphs; footnotes and images are not imported.
+   - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kensen keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:8406/images/…` addresses, so Pandoc can fetch the pictures while kensen is running. Image links to the web work too.
+   - Every heading shows how many words its section holds, counting the subsections under it. Citations, code and the heading itself are left out.
+   - Type `/` at the start of a line or after a space for blocks: headings, lists, to-dos, quotes, code, a divider, a citation or an image.
+   - **Argument checks** read every cited sentence against your claim library as you write, and underline what does not hold up. Hover an underline for the reason; the top bar counts them, and clicking the count (or **F8**) goes to the next one.
+     - *Error:* you cite a paper that your library records as **contradicting** the claim the sentence makes.
+     - *Warning:* the sentence uses strong wording (*demonstrates*, *proves*, *causes*, *clearly*…) but the paper cited only **partially supports** the claim, or the claim rests on one paper.
+     - *Warning:* the claim is **contested**: a paper in your library contradicts it, and the sentence neither cites it nor says so (*however*, *although*, *conflicting*…).
+     - *Note:* no claim in your library links the cited paper to what the sentence says.
+
+     A sentence is matched to the claim it makes the same way suggestions are found: the best search result that shares at least two words with it and links one of the papers it cites. Hedged sentences (*suggests*, *may*, *is associated with*) are not warned about strong wording. Every check is a word list or a count, so each warning says why it is there (see `check/`).
+4. **Search while writing.** Paste a draft sentence on **Search**. Results update as you type: ranked claims, the words that matched, and the papers behind each claim, grouped by link type. Click a citekey to copy it.
+5. **Getting around.** A sidebar lists your documents and the library.
+   - **Ctrl/Cmd+K** opens the quick switcher: type to jump to any document, paper or claim, or to search claims, start a document or add a paper from a pasted DOI.
+   - **Ctrl/Cmd+\\** hides the sidebar; **Suggestions** in the Write page's top bar hides the suggestions panel. Both are remembered.
+   - The theme button at the bottom of the sidebar cycles system, light and dark.
+6. **Views.**
+   - A **paper** page shows every claim that paper bears on.
+   - A **claim** page shows every paper behind the claim, grouped by link type, and flags claims that rest on a single source.
+7. **Look for evidence against a claim.** On a claim's page, **Look for evidence against this claim** asks PubMed for papers that share the claim's words and contain negative wording (*no association*, *did not*, *failed to*, *contrary to*…). kensen reads the abstracts of the first 30 and ranks them by the single sentence that most directly pushes back on the claim, which it shows with the claim's words and the negative wording marked. If every claim word together finds fewer than five papers, it searches for any of them instead. The query is shown and can be edited. **Add and link** adds the paper to your library (or uses the copy you already have) and links it to the claim, as *contradicts* unless you choose otherwise, with the sentence as the quote. From a terminal: `kensen challenge <claim number>`.
+
+### Count keywords in PubMed
+
+**Count keywords** (under **Tools** in the sidebar, or `kensen count`) measures what share of the papers for a PubMed query mention each keyword. It came from [kazu](https://github.com/ShashankRaoCoding/kazu) and keeps kazu's keyword rules, modes and output. Unlike kazu it keeps no cache: full text from PubMed Central is read in memory to be searched and never written to disk, so every run reads PubMed afresh.
+
+On the page, a count runs in the background with its progress shown, and can be stopped. Finished counts are kept in the library (the ratios and each paper's PubMed details, not abstracts or full text). Click a keyword to list the papers that mention it, add any of them to the library with one click, or download the CSVs.
+
+```sh
+kensen count -q '(Drosophila AND "muscular dystrophy") NOT review' -k RNAi -k 'screen*' -k 're:CRISPR|Cas9'
+```
+
+For each keyword it prints the papers that mention it out of the papers searched (e.g. `41/118`), a percentage and a bar. With several keywords it adds two rows: papers mentioning **any** of them and papers mentioning **all** of them. It writes `keyword_ratio_summary.csv` and `keyword_ratio_papers.csv` (one row per paper, a yes/no column per keyword); `--summary-out ""` or `--papers-out ""` skips one.
+
+| Keyword | Matches |
+| --- | --- |
+| `RNAi` | RNAi, rnai, but not inside another word |
+| `"loss of function"` | loss of function, loss-of-function |
+| `'screen*'` | screen, screens, screening, screened |
+| `'re:CRISPR\|Cas9'` | a Go regular expression (RE2: no lookarounds or backreferences) |
+
+What is searched:
+
+- **Abstracts** (default). These undercount methods that papers only name in their Methods sections.
+- **Full text where available** (`--fulltext`): open-access full text from PubMed Central, abstracts for the rest. Mixed, so the share is diluted.
+- **Full text only** (`--fulltext-only`): only papers with full text. A clean comparison, but it counts mentions anywhere, including introductions citing other work.
+- **Methods sections only** (`--methods-only`): a hit means the paper used it.
+
+`--include-title` adds titles. Papers with nothing to search are left out of the total, and the "Text searched" line says how many were searched each way. PubMed returns at most 10,000 papers per query (`--max` to read fewer).
+
+### Flows: figures linked to your analysis
+
+**Flows** (under **Tools**) are pipelines of your own Python functions, wired together as nodes on a canvas in kenryu, the node editor for Python functions, installed on the same machine. A figure from a flow goes into a document as a link, the way a symlink points at a file, so the figure in your draft stays tied to the analysis that made it.
+
+- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENSEN_NODES`, else `kensen-nodes` beside the library. kensen makes it, empty, the first time it starts kenryu.
+- **Add a figure.** In a document, type `/` and choose **Figure from a flow**. Pick a flow (or start one), select the node that draws the figure, and press **Insert figure**. The document gets `![Volcano plot](/fig/3/7.png)`: node 7 of flow 3.
+- **Follow or pin.** A figure like that *follows the flow*: change a setting, a link or the code of a function it uses, and it is redrawn. Click the figure to open its flow beside the document, and **Pin** freezes the flow as it is: the link becomes `/fig/3@2/7.png`, version 2, and that figure is kept however the flow changes. Pinning is per figure. When a pinned figure's flow has changed since, its caption says so; **Update pin** moves it to the flow as it is now, and **Follow the flow** unpins it.
+- **Caption.** Under each figure the editor shows the flow and node it comes from, whether it follows the flow or which version it is pinned to, and any warning: the flow changed, the node is gone, or the figure could not be redrawn (with kenryu's error).
+- **kenryu.** Flow needs kenryu 0.3 or later installed where kensen runs (`pip install kenryu`), with whatever packages your functions import. kenryu listens on `127.0.0.1:8650` (`--kenryu-port`). If a kenryu is already running there, kensen uses it, with that kenryu's own nodes folder; otherwise kensen starts one the first time a flow is opened or a figure has to be drawn, runs it as `kenryu` (else `python3 -m kenryu`; `--kenryu` or `$KENSEN_KENRYU` to choose the command), and stops it with kensen. Figures already drawn are kept in the library, so opening a document does not start kenryu unless a figure needs drawing.
+- **Export.** **Download .md** writes full `http://127.0.0.1:8406/fig/…` addresses, like images, so Pandoc can fetch the figures while kensen runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kensen or kenryu.
+
+### Seed from a finished document
+
+```sh
+kensen import dissertation.bib
+kensen seed dissertation.docx --key answer-key.tsv     # add --dry-run to preview, -v to list every sentence
+```
+
+Every sentence that carries a citation becomes a claim (the sentence with its citation removed), linked as *supports* to the cited papers. `seed` reads:
+
+- Mendeley Desktop and Zotero citation fields (`ADDIN CSL_CITATION {…}`), matched by DOI, then title, then first author and year
+- Mendeley Cite content controls (`MENDELEY_CITATION_v3_…`)
+- plain typed author–year citations such as `(Smith et al., 2020; Doe, 2019a)` and `Smith et al. (2020)`, matched by first author and year
+
+Typed numeric citations (`[12]`) carry no paper information, so they are reported as unmatched. If an author and year match more than one paper, the citation is reported as ambiguous and not linked. Running `seed` twice reuses existing claims.
+
+### Evaluate search
+
+The headline metric is the **top-3 hit rate**: how often the cited paper appears among the papers linked to the first three results.
+
+1. `seed --key answer-key.tsv` writes one row per matched sentence: `claim_id, citekeys, original, rewrite`.
+2. Fill the `rewrite` column for about 30 rows, phrasing each sentence the way a fresh draft would.
+3. Run `kensen eval answer-key.tsv` (add `-v` for every case). It prints the misses and `top-1 / top-3 / top-10 / MRR`.
+4. Re-run after every search change to see which steps actually help.
+
+`kensen search "a draft sentence"` runs the same search from the terminal.
+
+## How search works
+
+Search is deterministic, so every result can be explained and reproduced.
+
+- The draft sentence has its in-text citations and stopwords removed. The remaining words are OR-ed into an SQLite FTS5 query (`search/`, pure functions).
+- FTS5 ranks claims by **BM25** over claim text, tags and notes, with weights 1 / 2 / 0.5. It uses Porter stemming, so `regulate` matches `regulates`.
+- Each result shows the matched words highlighted, the query terms and the score.
+
+## Layout
+
+| Directory | Contents |
+| --- | --- |
+| `store/` | Schema (`schema.sql`) and every query |
+| `search/` | Pure query building (sentence → terms → FTS5 MATCH) |
+| `ui/` | Handlers, templates, static assets (htmx, Pico classless) |
+| `ui/editor/` | Source of the Write page editor (CodeMirror 6); `npm install && npm run build` writes `ui/static/editor.js`, which is committed so building kensen needs only Go |
+| `server/` | Thin layer over [kumo](https://github.com/ShashankRaoCoding/kumo)'s HTTP server (`kumo.New`, `kumo.Guard`); the library file is opened by `store/` |
+| `bib/` | BibTeX parser and importer |
+| `lookup/` | Link → DOI/PMID/arXiv (pure), metadata from doi.org, NCBI or page meta tags |
+| `docx/` | Cited-sentence extraction from .docx |
+| `seed/` | .docx to claims and links, answer-key export |
+| `eval/` | Top-k hit rate and MRR |
+| `check/` | Argument checks for a cited sentence (Write page warnings) |
+| `challenge/` | Evidence against a claim: PubMed query, abstract reading and ranking |
+| `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search, PubMed records and PMC full text (in memory) |
+| `count/` | Keyword shares in PubMed abstracts or PMC full text (from kazu) |
+| `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
+| `flow/` | The link to the installed kenryu behind Flows: finds or starts it on port 8650, serves its canvas at `/kenryu/` and asks it to draw figures |
+
+`store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
+
+## Roadmap
+
+1. **v0.2:** TF-IDF cosine similarity search; single-source claim report.
+2. **v0.3:** field synonym list (for example GRN = gene regulatory network), applied before ranking; tag browser.
+3. **v0.4:** draft checker: paste a whole section and flag sentences with no matching claim.
+4. **Later:** export claims as Markdown notes.
+
+Open questions: nestable claims; keeping citekeys in sync when the Mendeley library changes; inserting citations into Word directly.

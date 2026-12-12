@@ -1,0 +1,478 @@
+/* Small additions on top of Pico's classless theme. */
+/* ---------- kensen's own palette: paper, ink and a seal-red accent ----------
+   Pico's colour variables are set here for both themes; the selectors match
+   Pico's own so the system/light/dark switch keeps working. */
+:root {
+  --k-supports: #3e7a50;
+  --k-partial: #a6741f;
+  --k-contradicts: #94406a; /* plum, so it never reads as the vermilion accent */
+  --k-seal: #b8402c;
+  --k-serif: "Iowan Old Style", "Charter", "Bitstream Charter", "Source Serif 4", "Source Serif Pro", Cambria, Georgia, serif;
+}
+:root:not([data-theme=dark]), [data-theme=light] {
+  --pico-background-color: #fbf9f4;
+  --pico-color: #2b2925;
+  --pico-muted-color: #7c766b;
+  --pico-muted-border-color: #e6dfd2;
+  --pico-h1-color: #22201c; --pico-h2-color: #22201c; --pico-h3-color: #2b2925;
+  --pico-h4-color: #2b2925; --pico-h5-color: #2b2925; --pico-h6-color: #2b2925;
+  --pico-primary: #a83a2a;
+  --pico-primary-background: #a83a2a;
+  --pico-primary-border: #a83a2a;
+  --pico-primary-underline: rgba(168, 58, 42, .35);
+  --pico-primary-hover: #852b1e;
+  --pico-primary-hover-background: #852b1e;
+  --pico-primary-hover-border: #852b1e;
+  --pico-primary-hover-underline: #852b1e;
+  --pico-primary-focus: rgba(168, 58, 42, .22);
+  --pico-primary-inverse: #fbf9f4;
+  --pico-card-background-color: #fffdf8;
+  --pico-card-sectioning-background-color: #f6f2e9;
+  --pico-card-box-shadow: 0 1px 2px rgba(60, 50, 30, .06), 0 0 0 1px #ece5d8;
+  --pico-form-element-background-color: #fffdf8;
+  --pico-form-element-border-color: #ddd5c6;
+  --pico-form-element-focus-color: #a83a2a;
+  --pico-code-background-color: #f2ede3;
+  --pico-mark-background-color: #f6e3b4;
+  --pico-table-border-color: #e6dfd2;
+  --k-sidebar-bg: #f4f0e7;
+}
+@media only screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --pico-background-color: #1c1a17;
+    --pico-color: #e6e0d4;
+    --pico-muted-color: #9b9487;
+    --pico-muted-border-color: #35312b;
+    --pico-h1-color: #f1ece2; --pico-h2-color: #f1ece2; --pico-h3-color: #e6e0d4;
+    --pico-h4-color: #e6e0d4; --pico-h5-color: #e6e0d4; --pico-h6-color: #e6e0d4;
+    --pico-primary: #e8836d;
+    --pico-primary-background: #b0432f;
+    --pico-primary-border: #b0432f;
+    --pico-primary-underline: rgba(232, 131, 109, .4);
+    --pico-primary-hover: #f2a491;
+    --pico-primary-hover-background: #c4513b;
+    --pico-primary-hover-border: #c4513b;
+    --pico-primary-hover-underline: #f2a491;
+    --pico-primary-focus: rgba(232, 131, 109, .25);
+    --pico-primary-inverse: #fbf9f4;
+    --pico-card-background-color: #23211d;
+    --pico-card-sectioning-background-color: #2a2723;
+    --pico-card-box-shadow: 0 0 0 1px #35312b;
+    --pico-form-element-background-color: #23211d;
+    --pico-form-element-border-color: #3d3832;
+    --pico-form-element-focus-color: #e8836d;
+    --pico-code-background-color: #2a2723;
+    --pico-mark-background-color: #5a4a22;
+    --pico-mark-color: #f1ece2;
+    --pico-table-border-color: #35312b;
+    --k-sidebar-bg: #211f1b;
+    --k-seal: #d0583f;
+  }
+}
+[data-theme=dark] {
+  --pico-background-color: #1c1a17;
+  --pico-color: #e6e0d4;
+  --pico-muted-color: #9b9487;
+  --pico-muted-border-color: #35312b;
+  --pico-h1-color: #f1ece2; --pico-h2-color: #f1ece2; --pico-h3-color: #e6e0d4;
+  --pico-h4-color: #e6e0d4; --pico-h5-color: #e6e0d4; --pico-h6-color: #e6e0d4;
+  --pico-primary: #e8836d;
+  --pico-primary-background: #b0432f;
+  --pico-primary-border: #b0432f;
+  --pico-primary-underline: rgba(232, 131, 109, .4);
+  --pico-primary-hover: #f2a491;
+  --pico-primary-hover-background: #c4513b;
+  --pico-primary-hover-border: #c4513b;
+  --pico-primary-hover-underline: #f2a491;
+  --pico-primary-focus: rgba(232, 131, 109, .25);
+  --pico-primary-inverse: #fbf9f4;
+  --pico-card-background-color: #23211d;
+  --pico-card-sectioning-background-color: #2a2723;
+  --pico-card-box-shadow: 0 0 0 1px #35312b;
+  --pico-form-element-background-color: #23211d;
+  --pico-form-element-border-color: #3d3832;
+  --pico-form-element-focus-color: #e8836d;
+  --pico-code-background-color: #2a2723;
+  --pico-mark-background-color: #5a4a22;
+  --pico-mark-color: #f1ece2;
+  --pico-table-border-color: #35312b;
+  --k-sidebar-bg: #211f1b;
+  --k-seal: #d0583f;
+}
+
+/* Titles and headings read like a journal page; the interface stays sans. */
+h1, h2, h3, main > h2, input.doc-title, .claim-big { font-family: var(--k-serif); font-weight: 600; letter-spacing: -.005em; }
+
+
+.muted { color: var(--pico-muted-color); }
+.error { color: var(--k-contradicts); }
+.warn { color: var(--k-partial); }
+.flash {
+  padding: .5rem .75rem;
+  border-left: 3px solid var(--pico-primary);
+  background: var(--pico-card-background-color);
+}
+
+textarea#q { font-size: 1.05rem; }
+.terms code { margin-right: .15rem; }
+
+ol.hits { list-style: none; padding: 0; counter-reset: none; }
+ol.hits > li { list-style: none; }
+article.hit { margin-bottom: 1rem; padding-block: 1rem; }
+article.hit .claim-text { font-size: 1.05rem; margin-bottom: .5rem; }
+article.hit .claim-text a { text-decoration: none; color: inherit; }
+.hit-meta { padding-block: .4rem; margin-top: .5rem; }
+mark { padding: 0 .1em; }
+
+.group { margin: .25rem 0; }
+.group > div { margin-left: .5rem; }
+.paper-line { display: inline-flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
+
+.badge {
+  display: inline-block; font-size: .72rem; font-weight: 600; letter-spacing: .02em;
+  padding: .05rem .45rem; border-radius: 1rem; color: #fff; vertical-align: middle;
+}
+.badge.supports { background: var(--k-supports); }
+.badge.partially-supports { background: var(--k-partial); }
+.badge.contradicts { background: var(--k-contradicts); }
+
+button.copy {
+  font-family: var(--pico-font-family-monospace); font-size: .8rem;
+  padding: .1rem .45rem; margin: 0; width: auto;
+}
+button.copy.copied { background: var(--k-supports); border-color: var(--k-supports); }
+
+.tag {
+  display: inline-block; font-size: .78rem; padding: 0 .4rem; margin-right: .25rem;
+  border: 1px solid var(--pico-muted-border-color); border-radius: .3rem; text-decoration: none;
+}
+
+.grid-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.actions button { width: auto; }
+
+form.inline { display: inline; margin: 0; }
+button.link-btn {
+  background: none; border: none; padding: 0 .25rem; margin: 0; width: auto;
+  color: var(--pico-primary); font-size: .8rem; text-decoration: underline;
+}
+button.danger, button.link-btn.danger { color: var(--k-contradicts); }
+button.secondary.danger { color: #fff; background: var(--k-contradicts); border-color: var(--k-contradicts); width: auto; }
+
+.similar { padding: .75rem 1rem; margin-top: -.5rem; }
+.similar ul { margin-bottom: 0; }
+
+.claim-big { font-size: 1.2rem; }
+blockquote.quote { font-size: .9rem; margin: .25rem 0 .5rem; padding: .25rem .75rem; }
+.evidence ul { padding-left: 1rem; }
+.evidence li { margin-bottom: .4rem; }
+td.warn { font-weight: 600; }
+
+/* Pico classless has no .secondary; give it an outline look. */
+button.secondary, [role=button].secondary {
+  background: transparent; color: var(--pico-primary); border-color: var(--pico-primary);
+}
+
+details.bookmarklet { margin: .5rem 0 1rem; }
+details.bookmarklet p { margin-bottom: .5rem; }
+a.bookmarklet-link {
+  display: inline-block; padding: .2rem .7rem; margin: 0 .25rem;
+  border: 1px solid var(--pico-primary); border-radius: 1rem;
+  text-decoration: none; font-weight: 600; cursor: grab;
+}
+a.bookmarklet-link:active { cursor: grabbing; }
+
+
+/* ---------- App shell: sidebar + page ---------- */
+:root {
+  --pico-font-size: 100%;            /* Pico grows text on wide screens; keep it steady */
+  --k-sidebar-w: 15.5rem;
+  --k-hover: color-mix(in srgb, var(--pico-color) 8%, transparent);
+  --k-active: color-mix(in srgb, var(--pico-color) 12%, transparent);
+  --k-line: var(--pico-muted-border-color);
+  --k-page-bg: var(--pico-background-color); /* buttons and links redefine Pico's own */
+  --k-text: var(--pico-color);               /* variables, so keep the page's here   */
+}
+body { margin: 0; }
+.app { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: var(--k-sidebar-w); flex: none; box-sizing: border-box;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: .15rem;
+  padding: .6rem .5rem; font-size: .9rem;
+  background: var(--k-sidebar-bg); border-right: 1px solid var(--k-line);
+  transition: margin-left .18s ease;
+}
+html.sidebar-closed .sidebar { margin-left: calc(-1 * var(--k-sidebar-w)); }
+.sidebar a { text-decoration: none; color: inherit; }
+.sb-head { display: flex; align-items: center; justify-content: space-between; padding: .2rem .35rem .45rem; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 600; font-size: 1rem; letter-spacing: .01em; }
+.seal {
+  display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: .3rem;
+  background: var(--k-seal); color: #fff8ef; font-size: .95rem; font-weight: 700; line-height: 1;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", var(--k-serif);
+  transform: rotate(-3deg);
+}
+
+.sidebar nav { display: block; padding: 0; }
+.sb-nav { display: flex !important; flex-direction: column; gap: 1px; }
+.sb-nav a {
+  display: flex; align-items: center; gap: .5rem; padding: .3rem .6rem; border-radius: 0 .35rem .35rem 0;
+  border-left: 2px solid transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: color-mix(in srgb, var(--k-text) 85%, transparent);
+}
+.sb-nav a:hover { background: var(--k-hover); }
+.sb-nav a[aria-current] { border-left-color: var(--k-seal); background: var(--k-hover); color: var(--k-text); font-weight: 600; }
+.sb-nav .count { margin-left: auto; font-size: .78rem; color: var(--pico-muted-color); font-weight: normal; }
+.sb-docs a { display: block; }
+.sb-empty { padding: .25rem .5rem; color: var(--pico-muted-color); font-size: .85rem; }
+.sb-label {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 1rem; padding: 0 .35rem 0 .5rem; min-height: 1.6rem;
+  font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pico-muted-color);
+}
+.sb-label a { color: inherit; }
+.sb-label a:hover { color: var(--k-text); }
+
+button.sb-search {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  width: 100%; margin: .1rem 0 .4rem; padding: .35rem .6rem; font-size: .85rem; text-align: left;
+  background: var(--k-page-bg); color: var(--pico-muted-color);
+  border: 1px solid var(--k-line); border-radius: .4rem; box-shadow: none; cursor: pointer;
+}
+button.sb-search:hover { border-color: var(--pico-muted-color); color: var(--k-text); }
+kbd {
+  font-size: .7rem; padding: .05rem .35rem; border-radius: .25rem;
+  background: var(--k-hover); color: var(--pico-muted-color); border: 1px solid var(--k-line); box-shadow: none;
+}
+.sb-foot { margin-top: auto; padding: .75rem .35rem .2rem; display: flex; align-items: center; justify-content: space-between; color: var(--pico-muted-color); }
+button.sb-theme {
+  width: auto; margin: 0; padding: .25rem .5rem; font-size: .82rem; border-radius: .35rem;
+  background: none; border: none; color: inherit; box-shadow: none;
+}
+button.sb-theme:hover { background: var(--k-hover); color: var(--k-text); }
+
+/* Small, quiet word buttons used in the chrome. */
+button.text-btn, a.text-btn {
+  display: inline-block; text-decoration: none;
+  width: auto; margin: 0; padding: .1rem .45rem; line-height: 1.4; font-size: .75rem; font-weight: 500;
+  letter-spacing: .03em; text-transform: uppercase;
+  background: none; border: none; border-radius: .3rem; color: var(--pico-muted-color); box-shadow: none;
+}
+button.text-btn:hover, a.text-btn:hover { background: var(--k-hover); color: var(--k-text); }
+button.text-btn:focus-visible, a.text-btn:focus-visible, button.tb-btn:focus-visible, .sb-search:focus-visible { outline: 2px solid var(--pico-primary); }
+
+.main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: .5rem;
+  height: 2.75rem; padding: 0 .9rem; font-size: .88rem;
+  background: color-mix(in srgb, var(--pico-background-color) 92%, transparent);
+  backdrop-filter: blur(6px); border-bottom: 1px solid transparent;
+}
+.sb-open { display: none; }
+html.sidebar-closed .sb-open { display: inline-block; }
+.crumbs { display: flex; align-items: center; gap: .4rem; min-width: 0; padding: 0; }
+.crumbs a { color: var(--pico-muted-color); text-decoration: none; }
+.crumbs a:hover { color: var(--k-text); }
+.crumbs .sep { color: var(--pico-muted-color); }
+.crumb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.topbar-actions .muted { font-size: .82rem; margin-right: .25rem; }
+a.tb-btn, button.tb-btn {
+  width: auto; margin: 0; padding: .2rem .55rem; font-size: .82rem; border-radius: .35rem;
+  background: none; border: none; color: var(--pico-muted-color); text-decoration: none; box-shadow: none;
+}
+a.tb-btn:hover, button.tb-btn:hover { background: var(--k-hover); color: var(--k-text); }
+
+main { width: 100%; max-width: 52rem; box-sizing: border-box; margin: 0 auto; padding: 1.5rem 3rem 4rem; }
+main > h2:first-child, main > .flash + h2 { font-size: 2rem; margin-top: .5rem; }
+main.wide { max-width: 86rem; padding-top: .5rem; }
+
+/* Narrow screens: the sidebar slides over the page. */
+.sidebar-scrim { display: none; }
+@media (max-width: 800px) {
+  .sidebar { position: fixed; z-index: 20; left: 0; margin-left: calc(-1 * var(--k-sidebar-w)); box-shadow: none; }
+  html.sidebar-open .sidebar { margin-left: 0; box-shadow: 0 0 2rem rgba(0,0,0,.25); }
+  html.sidebar-open .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0,0,0,.3); }
+  .sb-open, html.sidebar-closed .sb-open { display: inline-block; }
+  main { padding: 1rem 1.1rem 3rem; }
+}
+
+/* ---------- Quick switcher ---------- */
+.switcher { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.35); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; }
+.switcher[hidden] { display: none; }
+.switcher-panel {
+  width: min(38rem, 92vw); max-height: 70vh; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--pico-background-color); border: 1px solid var(--k-line); border-radius: .7rem;
+  box-shadow: 0 1rem 3rem rgba(0,0,0,.3);
+}
+input#switcher-input {
+  margin: 0; border: none; border-bottom: 1px solid var(--k-line); border-radius: 0;
+  padding: .9rem 1rem; font-size: 1.05rem; box-shadow: none; background: transparent;
+}
+#switcher-list { list-style: none; margin: 0; padding: .35rem; overflow-y: auto; }
+.sw-item { list-style: none; display: flex; align-items: center; gap: .6rem; padding: .45rem .6rem; border-radius: .4rem; cursor: pointer; margin: 0; }
+.sw-item.active { background: var(--k-active); }
+.sw-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw-sub { font-size: .78rem; color: var(--pico-muted-color); white-space: nowrap; }
+.sw-action .sw-title { color: var(--pico-primary); }
+.switcher-help { margin: 0; padding: .45rem 1rem; font-size: .75rem; color: var(--pico-muted-color); border-top: 1px solid var(--k-line); }
+.switcher-help kbd { margin-right: .15rem; }
+
+/* ---------- Write page ---------- */
+.write { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 2.5rem; align-items: start; }
+html.panel-closed .write { grid-template-columns: minmax(0, 1fr); }
+html.panel-closed .write-side { display: none; }
+@media (max-width: 1000px) { .write { grid-template-columns: 1fr; } }
+.write-main { max-width: 46rem; width: 100%; margin: 0 auto; }
+input.doc-title {
+  font-size: 2.4rem; font-weight: 700; border: none; padding: 1.5rem .25rem .25rem; margin: 0;
+  background: transparent; box-shadow: none; height: auto;
+}
+input.doc-title:focus { box-shadow: none; }
+#editor { min-height: 50vh; }
+.write-side { padding-top: 1.5rem; }
+.side-sticky { position: sticky; top: 3.5rem; max-height: calc(100vh - 4.5rem); overflow-y: auto; font-size: .92rem; }
+.side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; }
+.side-head h4 { margin: 0; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pico-muted-color); }
+ol.suggest { list-style: none; padding: 0; }
+ol.suggest > li { list-style: none; margin-bottom: 1rem; padding-bottom: .75rem; border-bottom: 1px solid var(--k-line); }
+ol.suggest .claim-text { margin-bottom: .35rem; font-size: .92rem; }
+ol.suggest .claim-text a { color: inherit; text-decoration: none; }
+.suggest-group { margin: .2rem 0; display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+button.cite-btn { width: auto; margin: 0; padding: .1rem .5rem; font-size: .8rem; border-radius: 1rem; }
+button.cite-btn.cited { background: var(--k-supports); border-color: var(--k-supports); }
+.references { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--k-line); }
+#ref-list li { margin-bottom: .5rem; padding: .15rem .35rem; border-radius: .3rem; }
+#ref-list li.missing { color: var(--k-contradicts); }
+.ref-back { text-decoration: none; margin-left: .25rem; }
+@keyframes flash-ref { from { background: color-mix(in srgb, var(--pico-primary) 25%, transparent); } to { background: transparent; } }
+.flash-ref { animation: flash-ref 1.6s ease-out; }
+
+/* ---------- Evidence against (claim challenge) ---------- */
+.challenge-query { display: flex; gap: .5rem; align-items: center; }
+.challenge-query input { flex: 1; margin: 0; font-family: var(--pico-font-family-monospace); font-size: .8rem; }
+.challenge-query button { width: auto; margin: 0; }
+ol.challenge { padding-left: 1.2rem; }
+ol.challenge > li { margin-bottom: 1.4rem; padding-bottom: 1rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+ol.challenge > li.weak { opacity: .7; }
+.evidence-sentence { font-family: var(--k-serif); font-size: 1.05rem; line-height: 1.6; margin-bottom: .35rem; }
+.evidence-sentence strong.cue { color: var(--k-contradicts); font-weight: 600; }
+.challenge-link { display: flex; gap: .5rem; align-items: center; margin: .25rem 0 0; }
+.challenge-link select, .challenge-link button { width: auto; margin: 0; padding: .2rem .6rem; font-size: .85rem; }
+.challenge-link.htmx-request { opacity: .6; pointer-events: none; }
+p.linked { margin: .25rem 0 0; }
+
+/* ---------- Write: argument checks ---------- */
+button.tb-btn.findings { font-variant-numeric: tabular-nums; }
+button.tb-btn.findings[data-level=error] { color: var(--k-contradicts); }
+button.tb-btn.findings[data-level=warning] { color: var(--k-partial); }
+button.tb-btn.findings:disabled { color: var(--pico-muted-color); cursor: default; background: none; opacity: 1; }
+
+/* ---------- Input + button groups (Write: new document, Import .docx) ----------
+   Buttons stay on one line and as tall as the field beside them; a file
+   picker looks like the text fields, with its button in the paper palette. */
+[role=group] > button, [role=group] > [type=submit] {
+  flex: 0 0 auto; white-space: nowrap; --pico-form-element-spacing-horizontal: 1.25rem;
+}
+[role=group] > input[type=file] {
+  min-width: 0; padding: calc(var(--pico-form-element-spacing-vertical) * .5) var(--pico-form-element-spacing-vertical);
+  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+  border-radius: var(--pico-border-radius) 0 0 var(--pico-border-radius);
+  background: var(--pico-form-element-background-color); color: var(--pico-muted-color);
+  font-size: .95rem; cursor: pointer;
+}
+[role=group] > input[type=file]::file-selector-button {
+  margin: 0 .75rem 0 0; padding: .3rem .8rem; font-size: .9rem;
+  --pico-background-color: var(--pico-card-sectioning-background-color);
+  --pico-border-color: var(--pico-form-element-border-color);
+  --pico-color: var(--pico-color);
+}
+[role=group] > input[type=file]:hover::file-selector-button { --pico-border-color: var(--pico-primary); --pico-color: var(--pico-primary); }
+[role=group] > input[type=file]:focus-visible { outline: 2px solid var(--pico-primary-focus); }
+
+/* ---------- Count ---------- */
+.count-form textarea { font-family: var(--pico-font-family-monospace, monospace); font-size: .9rem; }
+.count-modes label { display: block; margin: .45rem 0; line-height: 1.35; }
+.count-modes label small { display: block; margin: .1rem 0 0 1.95rem; line-height: 1.35; }
+.count-papers form { margin: .35rem 0 0; }
+.count-papers button { width: auto; margin: 0; padding: .2rem .8rem; font-size: .85rem; }
+.count-table td, .count-table th { padding: .35rem .6rem; }
+.count-table tr.current td { background: color-mix(in srgb, var(--pico-primary) 8%, transparent); }
+.count-table .bar-col { width: 40%; }
+.ratio-bar { display: block; height: .55rem; border-radius: .3rem; background: var(--pico-muted-border-color); overflow: hidden; }
+.ratio-bar span { display: block; height: 100%; background: var(--pico-primary); }
+.count-papers li { margin-bottom: .8rem; }
+.count-papers p { margin: 0; }
+.count-hits .kw { display: inline-block; padding: 0 .4rem; margin-right: .3rem; border-radius: .25rem;
+  background: color-mix(in srgb, var(--pico-primary) 14%, transparent); }
+.count-delete { display: block; margin-top: 2rem; }
+
+/* ---------- Flows ---------- */
+.flow-new { display: flex; gap: .5rem; align-items: center; margin: 1rem 0 1.5rem; }
+.flow-new input { flex: 1; margin: 0; }
+.flow-new button { width: auto; margin: 0; white-space: nowrap; }
+.flow-list td, .flow-list th { padding: .4rem .6rem; }
+.flow-help { margin-top: 2.5rem; font-size: .92rem; }
+.flow-help h4 { font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--pico-muted-color); }
+.flow-help li { margin-bottom: .5rem; }
+
+/* One flow, full width: the canvas fills the page under the top bar. */
+main.bleed { max-width: none; padding: 0; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.flow-page { display: flex; flex-direction: column; flex: 1; min-height: calc(100vh - 2.75rem); }
+.flow-used { margin: 0; padding: .45rem 1rem; font-size: .85rem; border-bottom: 1px solid var(--k-line); }
+.flow-frame { flex: 1; width: 100%; border: 0; display: block; min-height: 30rem; }
+.flow-rename { display: flex; gap: .25rem; align-items: center; margin: 0; }
+.flow-rename input { margin: 0; height: 1.9rem; padding: .1rem .5rem; font-size: .85rem; width: 14rem; }
+.topbar-actions form { margin: 0; }
+button.tb-btn.danger:hover { color: var(--k-contradicts); }
+
+/* The Flow panel on the Write page: opens beside the document when a
+   figure is clicked (or a figure is being added), and closes again. */
+:root { --fp-w: min(52vw, 60rem); }
+.flow-panel {
+  position: fixed; z-index: 12; top: 0; right: 0; bottom: 0; width: var(--fp-w);
+  display: flex; flex-direction: column;
+  background: var(--pico-background-color); border-left: 1px solid var(--k-line);
+  box-shadow: -.5rem 0 1.5rem rgba(40, 30, 15, .08);
+}
+.flow-panel[hidden] { display: none; }
+html.flow-open .main-col { margin-right: var(--fp-w); }
+html.flow-open .write { grid-template-columns: minmax(0, 1fr); }
+html.flow-open .write-side { display: none; }
+.fp-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 1; }
+.fp-resize:hover, .fp-resize.dragging { background: color-mix(in srgb, var(--k-seal) 30%, transparent); }
+html.fp-dragging, html.fp-dragging * { cursor: col-resize !important; user-select: none; }
+html.fp-dragging .fp-frame { pointer-events: none; }
+.fp-head { display: flex; align-items: baseline; gap: .6rem; padding: .7rem 1rem .4rem; }
+.fp-kicker { font-size: .72rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--k-seal); }
+.fp-name { font-family: var(--k-serif); font-size: 1.15rem; font-weight: 600; color: var(--k-text); text-decoration: none;
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fp-name:hover { text-decoration: underline; }
+.fp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: 0 1rem .65rem; font-size: .85rem; border-bottom: 1px solid var(--k-line); }
+.fp-bar:empty { display: none; }
+.fp-bar .fp-state { flex: 1 1 14rem; min-width: 0; }
+.fp-bar .fp-state strong { font-weight: 600; }
+.fp-bar .fp-warn { color: var(--k-partial); font-weight: 600; }
+.fp-bar .fp-err { color: var(--k-contradicts); }
+.fp-bar .fp-pinned { color: var(--k-seal); }
+.fp-bar button { width: auto; margin: 0; padding: .2rem .7rem; font-size: .82rem; }
+.fp-bar button.secondary { background: none; color: var(--k-text); border-color: var(--k-line); }
+.fp-bar button.secondary:hover { border-color: var(--pico-primary); color: var(--pico-primary); }
+.fp-pick { padding: .75rem 1rem; overflow: auto; }
+.fp-flows { list-style: none; padding: 0; margin: 0 0 1rem; }
+.fp-flows li { list-style: none; margin: 0; }
+.fp-flows button {
+  display: flex; justify-content: space-between; align-items: baseline; width: 100%; margin: 0 0 .3rem; padding: .45rem .7rem;
+  text-align: left; font-size: .92rem; background: var(--pico-card-background-color); color: var(--k-text);
+  border: 1px solid var(--k-line); border-radius: .35rem;
+}
+.fp-flows button:hover { border-color: var(--pico-primary); }
+.fp-flows small { color: var(--pico-muted-color); }
+.fp-new input { margin: 0; }
+.fp-frame { flex: 1; width: 100%; border: 0; display: block; min-height: 0; }
+@media (max-width: 900px) {
+  :root { --fp-w: 100vw; }
+  html.flow-open .main-col { margin-right: 0; }
+}

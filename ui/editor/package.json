@@ -1,0 +1,21 @@
+{
+  "name": "kensen-editor",
+  "private": true,
+  "description": "The Write page editor (CodeMirror 6). Built into ../static/editor.js, which is committed, so building kensen needs only Go.",
+  "scripts": {
+    "build": "esbuild src/editor.js --bundle --minify --format=iife --target=es2020 --outfile=../static/editor.js --legal-comments=eof"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6",
+    "@codemirror/commands": "^6",
+    "@codemirror/lang-markdown": "^6",
+    "@codemirror/language": "^6",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6",
+    "@codemirror/view": "^6",
+    "@lezer/highlight": "^1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25"
+  }
+}
