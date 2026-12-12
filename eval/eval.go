@@ -8,8 +8,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kensen/search"
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/search"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
 // Case is one test sentence and the citekeys that count as correct.

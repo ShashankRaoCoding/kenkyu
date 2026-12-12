@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kensen/internal/xmltree"
+	"github.com/ShashankRaoCoding/kenkyu/internal/xmltree"
 )
 
 const pmcBatch = 20

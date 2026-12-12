@@ -12,9 +12,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kensen/bib"
-	"github.com/ShashankRaoCoding/kensen/docx"
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/bib"
+	"github.com/ShashankRaoCoding/kenkyu/docx"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
 // Matcher finds library papers for cited items: by DOI, then exact title,
@@ -219,7 +219,7 @@ func describe(it docx.Item, text string) string {
 }
 
 // WriteAnswerKey writes the matched sentences as a TSV with an empty
-// "rewrite" column. Fill in rewrites for ~30 rows, then run `kensen eval`.
+// "rewrite" column. Fill in rewrites for ~30 rows, then run `kenkyu eval`.
 func WriteAnswerKey(w io.Writer, rep Report) error {
 	cw := csv.NewWriter(w)
 	cw.Comma = '\t'

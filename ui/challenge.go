@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ShashankRaoCoding/kensen/challenge"
-	"github.com/ShashankRaoCoding/kensen/lookup"
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/challenge"
+	"github.com/ShashankRaoCoding/kenkyu/lookup"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
 // The devil's advocate: on a claim's page, look in PubMed for papers that

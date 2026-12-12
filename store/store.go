@@ -1,4 +1,4 @@
-// Package store holds the schema and every query kensen runs. The whole
+// Package store holds the schema and every query kenkyu runs. The whole
 // library is a single SQLite file.
 package store
 

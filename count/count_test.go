@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kensen/pubmed"
+	"github.com/ShashankRaoCoding/kenkyu/pubmed"
 )
 
 var arts = []pubmed.Article{

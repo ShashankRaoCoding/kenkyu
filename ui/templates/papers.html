@@ -10,14 +10,14 @@
 <details class="bookmarklet"{{if not .Papers}} open{{end}}>
   <summary>Add papers straight from a journal page</summary>
   <p>Drag this button to your bookmarks bar:
-    <a class="bookmarklet-link" href="{{.Bookmarklet}}" data-bookmarklet title="Drag me to your bookmarks bar">+ kensen</a>
+    <a class="bookmarklet-link" href="{{.Bookmarklet}}" data-bookmarklet title="Drag me to your bookmarks bar">+ kenkyu</a>
     <small class="muted" hidden data-bookmarklet-hint>Drag it to the bookmarks bar rather than clicking it here.</small></p>
-  <p class="muted">On a paper's page, click it and kensen opens in a new tab with the details filled in, ready to check and add.
-    It reads the page you already have open, so it works on journals that block kensen and with your institution's login.</p>
+  <p class="muted">On a paper's page, click it and kenkyu opens in a new tab with the details filled in, ready to check and add.
+    It reads the page you already have open, so it works on journals that block kenkyu and with your institution's login.</p>
   <p class="muted"><small>Bookmarks bar hidden? Ctrl+Shift+B (Cmd+Shift+B on a Mac).
     Can't drag? <button type="button" class="copy" data-copy="{{.BookmarkletCode}}" title="Copy the bookmark's code">copy the code</button>,
     make a new bookmark and paste it as the address.
-    The bookmark points at {{.Base}}; if you start kensen on another address, add it again.</small></p>
+    The bookmark points at {{.Base}}; if you start kenkyu on another address, add it again.</small></p>
 </details>
 <input type="search" name="q" value="{{.Filter}}" placeholder="Filter by citekey, author, title, venue or DOI"
   hx-get="/papers" hx-trigger="input changed delay:200ms, search" hx-target="#paper-rows" hx-push-url="true">

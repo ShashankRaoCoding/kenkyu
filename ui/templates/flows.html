@@ -34,7 +34,7 @@
     <li>Every public function in a <code>.py</code> file in <code>{{.Nodes}}</code> is a node. Its type hints decide the node: <code>int</code>, <code>float</code>, <code>bool</code>, <code>str</code> and <code>Literal[…]</code> parameters become settings, anything else (a <code>DataFrame</code>, a <code>Figure</code>) a socket. Edit a function and the nodes using it run again.</li>
     <li>In a document, type <kbd>/</kbd> and choose <strong>Figure from a flow</strong>, then select a node that draws a figure. The figure follows the flow: change a setting and it is redrawn.</li>
     <li>Click a figure to open its flow beside the document. <strong>Pin</strong> freezes the flow as it is and keeps that figure; if the flow changes later, the figure says so, and <strong>Update</strong> moves the pin.</li>
-    <li>Flow runs your functions with kenryu, installed on this machine, at <code>{{.Address}}</code>, so it needs whatever packages they import. kensen uses a kenryu already running there, or starts one when it is first needed and stops it with kensen.</li>
+    <li>Flow runs your functions with kenryu, installed on this machine, at <code>{{.Address}}</code>, so it needs whatever packages they import. kenkyu uses a kenryu already running there, or starts one when it is first needed and stops it with kenkyu.</li>
   </ul>
 </section>
 {{end}}

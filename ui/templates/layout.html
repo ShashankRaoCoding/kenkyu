@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>{{.Title}} · kensen</title>
+<title>{{.Title}} · kenkyu</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E7%A0%94%3C/text%3E%3C/svg%3E">
 <script>
 // Theme and panel state, applied before the page draws so nothing flickers.
 (() => { try {
-  const d = document.documentElement, t = localStorage.getItem("kensen-theme");
+  const d = document.documentElement, t = localStorage.getItem("kenkyu-theme");
   if (t === "light" || t === "dark") d.dataset.theme = t;
-  if (localStorage.getItem("kensen-sidebar") === "closed") d.classList.add("sidebar-closed");
-  if (localStorage.getItem("kensen-panel") === "closed") d.classList.add("panel-closed");
+  if (localStorage.getItem("kenkyu-sidebar") === "closed") d.classList.add("sidebar-closed");
+  if (localStorage.getItem("kenkyu-panel") === "closed") d.classList.add("panel-closed");
 } catch (e) {} })();
 </script>
 <link rel="stylesheet" href="/static/pico.classless.min.css">
@@ -24,7 +24,7 @@
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="sb-head">
-      <a href="/" class="brand"><span class="seal" aria-hidden="true">研</span>kensen</a>
+      <a href="/" class="brand"><span class="seal" aria-hidden="true">研</span>kenkyu</a>
       <button type="button" class="text-btn" data-toggle-sidebar title="Hide sidebar (Ctrl+\)">Hide</button>
     </div>
     <button type="button" class="sb-search" data-open-switcher title="Jump to a document, paper or claim">

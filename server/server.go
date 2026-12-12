@@ -12,7 +12,7 @@ import (
 type Server = kumo.Server
 
 // New listens on addr. Use "127.0.0.1:0" for any free port. The library
-// file is not kumo's business: kensen opens it itself, see store.Open.
+// file is not kumo's business: kenkyu opens it itself, see store.Open.
 func New(addr string) (*Server, error) {
 	return kumo.New(addr)
 }

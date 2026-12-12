@@ -21,9 +21,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kensen/challenge"
-	"github.com/ShashankRaoCoding/kensen/search"
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/challenge"
+	"github.com/ShashankRaoCoding/kenkyu/search"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
 // Library is what the checks read; *store.Store satisfies it.

@@ -1,4 +1,4 @@
-# kensen 研究
+# kenkyu 研究
 
 > Write a sentence. Kensen suggests a citation. 
 
@@ -6,23 +6,23 @@ A local, LLM-free claim library: annotate papers with the claims they support, t
 
 **Write the sentence, find the citation.**
 
-Unlike traditional citation managers that organise *papers*, kensen organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
+Unlike traditional citation managers that organise *papers*, kenkyu organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
 
 
 ## Install
 
 ```
-pip install kensen
-kensen
+pip install kenkyu
+kenkyu
 ```
 
-The first `kensen` run downloads the binary for your system from the matching release, checks it against `SHA256SUMS`, keeps it and starts it. Or download it yourself:
+The first `kenkyu` run downloads the binary for your system from the matching release, checks it against `SHA256SUMS`, keeps it and starts it. Or download it yourself:
 
-Download the binary for your system from [Releases](https://github.com/ShashankRaoCoding/kensen/releases): `windows` (`.exe`), `darwin` (macOS) or `linux`, and `amd64` (Intel/AMD) or `arm64` (Apple Silicon, ARM). Then run it.
+Download the binary for your system from [Releases](https://github.com/ShashankRaoCoding/kenkyu/releases): `windows` (`.exe`), `darwin` (macOS) or `linux`, and `amd64` (Intel/AMD) or `arm64` (Apple Silicon, ARM). Then run it.
 
 - **Windows:** double-click the `.exe`. If SmartScreen warns, choose **More info → Run anyway**.
-- **macOS:** `chmod +x kensen_*_darwin_*`, then `xattr -d com.apple.quarantine kensen_*_darwin_*` so Gatekeeper lets the unsigned binary run.
-- **Linux:** `chmod +x kensen_*_linux_*`.
+- **macOS:** `chmod +x kenkyu_*_darwin_*`, then `xattr -d com.apple.quarantine kenkyu_*_darwin_*` so Gatekeeper lets the unsigned binary run.
+- **Linux:** `chmod +x kenkyu_*_linux_*`.
 
 `SHA256SUMS` in each release lets you check the download.
 
@@ -31,31 +31,31 @@ Download the binary for your system from [Releases](https://github.com/ShashankR
 ```sh
 go mod tidy          # first time: fetches modernc.org/sqlite (pure Go, no cgo)
 go build
-./kensen --open      # serves http://127.0.0.1:8406 and opens it
+./kenkyu --open      # serves http://127.0.0.1:8406 and opens it
 ```
 
-It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three features go online, and only when you use them: adding a paper from a link, looking for evidence against a claim, and counting keywords in PubMed. All three share one PubMed client and keep together within NCBI's rate limit (3 requests a second, or 10 with an API key). NCBI asks heavy users for an email and a key: set `$NCBI_EMAIL` and `$NCBI_API_KEY`. The whole library is one SQLite file: `--db FILE`, else `$KENSEN_DB`, else `./kensen.db`.
+It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three features go online, and only when you use them: adding a paper from a link, looking for evidence against a claim, and counting keywords in PubMed. All three share one PubMed client and keep together within NCBI's rate limit (3 requests a second, or 10 with an API key). NCBI asks heavy users for an email and a key: set `$NCBI_EMAIL` and `$NCBI_API_KEY`. The whole library is one SQLite file: `--db FILE`, else `$KENSEN_DB`, else `./kenkyu.db`.
 
 ## Use
 
-1. **Import papers.** In Mendeley, export your library as BibTeX, then use **Import** in the UI or run `kensen import library.bib`. Importing again updates papers by citekey. A DOI that already exists under a different citekey is reported and left alone.
-   **Or add one paper from a link.** On **Papers** (or `/papers/new`), paste a DOI or a link and press **Add**. kensen fills in title, authors, year and journal so you can check them, then **Add paper, then a claim** takes you straight to writing claims. It understands:
+1. **Import papers.** In Mendeley, export your library as BibTeX, then use **Import** in the UI or run `kenkyu import library.bib`. Importing again updates papers by citekey. A DOI that already exists under a different citekey is reported and left alone.
+   **Or add one paper from a link.** On **Papers** (or `/papers/new`), paste a DOI or a link and press **Add**. kenkyu fills in title, authors, year and journal so you can check them, then **Add paper, then a claim** takes you straight to writing claims. It understands:
    - DOIs, typed or as doi.org links, and publisher pages with the DOI in the address (bioRxiv/medRxiv, Wiley, Springer, PLOS, Frontiers, Science, PNAS, Taylor & Francis, nature.com…)
    - arXiv links and IDs, PubMed links and PMIDs, PMC links and PMCIDs, Europe PMC links
    - any other article page that carries the standard `citation_*` meta tags (most journals). Some publishers block programs from reading their pages; paste the DOI instead.
 
-   Metadata comes from doi.org (Crossref, DataCite), or NCBI for PubMed and PMC. The citekey is made the way Mendeley Desktop makes them (`Smith2020`, then `Smith2020a`), so it often matches the key Mendeley will give the paper; you can change it before saving. A DOI that is already in the library is never added twice. From a terminal: `kensen add <link>…` (`--dry-run` to preview, `--key` to choose the citekey).
+   Metadata comes from doi.org (Crossref, DataCite), or NCBI for PubMed and PMC. The citekey is made the way Mendeley Desktop makes them (`Smith2020`, then `Smith2020a`), so it often matches the key Mendeley will give the paper; you can change it before saving. A DOI that is already in the library is never added twice. From a terminal: `kenkyu add <link>…` (`--dry-run` to preview, `--key` to choose the citekey).
 
-   **Or add the paper you're reading.** On **Papers**, drag **+ kensen** to your bookmarks bar. On a paper's page, click it: kensen opens with the details filled in, ready to check and add, the way Mendeley's Web Importer does but with no browser extension. It reads the citation tags of the page you already have open, so it also works on journals that block programs and with your institution's login. If the page has no tags, kensen falls back to looking up its address.
+   **Or add the paper you're reading.** On **Papers**, drag **+ kenkyu** to your bookmarks bar. On a paper's page, click it: kenkyu opens with the details filled in, ready to check and add, the way Mendeley's Web Importer does but with no browser extension. It reads the citation tags of the page you already have open, so it also works on journals that block programs and with your institution's login. If the page has no tags, kenkyu falls back to looking up its address.
 
    If Mendeley later exports the same paper under a different citekey, `import` reports it as a DOI clash and leaves both as they are.
 2. **Add claims while reading.** On **Add claim**, pick a paper, write the claim in your own words, and set the link type, page, tags and an optional quote. As you type, similar claims already in the library appear. If one says the same thing, click **Link paper here** to add the paper to that claim instead of creating a duplicate.
-3. **Write in kensen.** **Write** holds your drafts: Markdown that styles itself as you type (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
+3. **Write in kenkyu.** **Write** holds your drafts: Markdown that styles itself as you type (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
    - Cite with Pandoc-style keys, `[@Smith2020]` or `[@Smith2020; @Doe2019]` (type `[@` for completion). They show as *(Smith et al., 2020; Doe, 2019)*; click one to jump to it in the reference list, and ↩ there to jump back.
    - Finish a sentence and the claims that back it appear beside it. Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
    - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
    - **Import .docx** on **Write** turns a Word draft into a new document: headings, lists, quotes, bold and italics carry over. Mendeley Desktop, Mendeley Cite and Zotero citations, and typed ones such as `(Smith et al., 2020)`, become `[@Smith2020]` when every paper they cite is in the library (import the .bib first); the rest keep their text and are listed after the import. The reference list and any table of contents are left out, since Write builds its own reference list. Tables come in as plain paragraphs; footnotes and images are not imported.
-   - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kensen keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:8406/images/…` addresses, so Pandoc can fetch the pictures while kensen is running. Image links to the web work too.
+   - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kenkyu keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:8406/images/…` addresses, so Pandoc can fetch the pictures while kenkyu is running. Image links to the web work too.
    - Every heading shows how many words its section holds, counting the subsections under it. Citations, code and the heading itself are left out.
    - Type `/` at the start of a line or after a space for blocks: headings, lists, to-dos, quotes, code, a divider, a citation or an image.
    - **Argument checks** read every cited sentence against your claim library as you write, and underline what does not hold up. Hover an underline for the reason; the top bar counts them, and clicking the count (or **F8**) goes to the next one.
@@ -73,16 +73,16 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three 
 6. **Views.**
    - A **paper** page shows every claim that paper bears on.
    - A **claim** page shows every paper behind the claim, grouped by link type, and flags claims that rest on a single source.
-7. **Look for evidence against a claim.** On a claim's page, **Look for evidence against this claim** asks PubMed for papers that share the claim's words and contain negative wording (*no association*, *did not*, *failed to*, *contrary to*…). kensen reads the abstracts of the first 30 and ranks them by the single sentence that most directly pushes back on the claim, which it shows with the claim's words and the negative wording marked. If every claim word together finds fewer than five papers, it searches for any of them instead. The query is shown and can be edited. **Add and link** adds the paper to your library (or uses the copy you already have) and links it to the claim, as *contradicts* unless you choose otherwise, with the sentence as the quote. From a terminal: `kensen challenge <claim number>`.
+7. **Look for evidence against a claim.** On a claim's page, **Look for evidence against this claim** asks PubMed for papers that share the claim's words and contain negative wording (*no association*, *did not*, *failed to*, *contrary to*…). kenkyu reads the abstracts of the first 30 and ranks them by the single sentence that most directly pushes back on the claim, which it shows with the claim's words and the negative wording marked. If every claim word together finds fewer than five papers, it searches for any of them instead. The query is shown and can be edited. **Add and link** adds the paper to your library (or uses the copy you already have) and links it to the claim, as *contradicts* unless you choose otherwise, with the sentence as the quote. From a terminal: `kenkyu challenge <claim number>`.
 
 ### Count keywords in PubMed
 
-**Count keywords** (under **Tools** in the sidebar, or `kensen count`) measures what share of the papers for a PubMed query mention each keyword. It came from [kazu](https://github.com/ShashankRaoCoding/kazu) and keeps kazu's keyword rules, modes and output. Unlike kazu it keeps no cache: full text from PubMed Central is read in memory to be searched and never written to disk, so every run reads PubMed afresh.
+**Count keywords** (under **Tools** in the sidebar, or `kenkyu count`) measures what share of the papers for a PubMed query mention each keyword. It came from [kazu](https://github.com/ShashankRaoCoding/kazu) and keeps kazu's keyword rules, modes and output. Unlike kazu it keeps no cache: full text from PubMed Central is read in memory to be searched and never written to disk, so every run reads PubMed afresh.
 
 On the page, a count runs in the background with its progress shown, and can be stopped. Finished counts are kept in the library (the ratios and each paper's PubMed details, not abstracts or full text). Click a keyword to list the papers that mention it, add any of them to the library with one click, or download the CSVs.
 
 ```sh
-kensen count -q '(Drosophila AND "muscular dystrophy") NOT review' -k RNAi -k 'screen*' -k 're:CRISPR|Cas9'
+kenkyu count -q '(Drosophila AND "muscular dystrophy") NOT review' -k RNAi -k 'screen*' -k 're:CRISPR|Cas9'
 ```
 
 For each keyword it prints the papers that mention it out of the papers searched (e.g. `41/118`), a percentage and a bar. With several keywords it adds two rows: papers mentioning **any** of them and papers mentioning **all** of them. It writes `keyword_ratio_summary.csv` and `keyword_ratio_papers.csv` (one row per paper, a yes/no column per keyword); `--summary-out ""` or `--papers-out ""` skips one.
@@ -107,18 +107,18 @@ What is searched:
 
 **Flows** (under **Tools**) are pipelines of your own Python functions, wired together as nodes on a canvas in kenryu, the node editor for Python functions, installed on the same machine. A figure from a flow goes into a document as a link, the way a symlink points at a file, so the figure in your draft stays tied to the analysis that made it.
 
-- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENSEN_NODES`, else `kensen-nodes` beside the library. kensen makes it, empty, the first time it starts kenryu.
+- **Your functions are the nodes.** Every public function in a `.py` file in the nodes folder becomes a node, and its type hints decide its shape: `int`, `float`, `bool`, `str` and `Literal[…]` parameters are settings; anything else (`DataFrame`, `Figure`, `AnnData`…) is a socket that only joins matching types; the return type is the output. The folder is `--nodes DIR`, else `$KENSEN_NODES`, else `kenkyu-nodes` beside the library. kenkyu makes it, empty, the first time it starts kenryu.
 - **Add a figure.** In a document, type `/` and choose **Figure from a flow**. Pick a flow (or start one), select the node that draws the figure, and press **Insert figure**. The document gets `![Volcano plot](/fig/3/7.png)`: node 7 of flow 3.
 - **Follow or pin.** A figure like that *follows the flow*: change a setting, a link or the code of a function it uses, and it is redrawn. Click the figure to open its flow beside the document, and **Pin** freezes the flow as it is: the link becomes `/fig/3@2/7.png`, version 2, and that figure is kept however the flow changes. Pinning is per figure. When a pinned figure's flow has changed since, its caption says so; **Update pin** moves it to the flow as it is now, and **Follow the flow** unpins it.
 - **Caption.** Under each figure the editor shows the flow and node it comes from, whether it follows the flow or which version it is pinned to, and any warning: the flow changed, the node is gone, or the figure could not be redrawn (with kenryu's error).
-- **kenryu.** Flow needs kenryu 0.3 or later installed where kensen runs (`pip install kenryu`), with whatever packages your functions import. kenryu listens on `127.0.0.1:8650` (`--kenryu-port`). If a kenryu is already running there, kensen uses it, with that kenryu's own nodes folder; otherwise kensen starts one the first time a flow is opened or a figure has to be drawn, runs it as `kenryu` (else `python3 -m kenryu`; `--kenryu` or `$KENSEN_KENRYU` to choose the command), and stops it with kensen. Figures already drawn are kept in the library, so opening a document does not start kenryu unless a figure needs drawing.
-- **Export.** **Download .md** writes full `http://127.0.0.1:8406/fig/…` addresses, like images, so Pandoc can fetch the figures while kensen runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kensen or kenryu.
+- **kenryu.** Flow needs kenryu 0.3 or later installed where kenkyu runs (`pip install kenryu`), with whatever packages your functions import. kenryu listens on `127.0.0.1:8650` (`--kenryu-port`). If a kenryu is already running there, kenkyu uses it, with that kenryu's own nodes folder; otherwise kenkyu starts one the first time a flow is opened or a figure has to be drawn, runs it as `kenryu` (else `python3 -m kenryu`; `--kenryu` or `$KENSEN_KENRYU` to choose the command), and stops it with kenkyu. Figures already drawn are kept in the library, so opening a document does not start kenryu unless a figure needs drawing.
+- **Export.** **Download .md** writes full `http://127.0.0.1:8406/fig/…` addresses, like images, so Pandoc can fetch the figures while kenkyu runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kenkyu or kenryu.
 
 ### Seed from a finished document
 
 ```sh
-kensen import dissertation.bib
-kensen seed dissertation.docx --key answer-key.tsv     # add --dry-run to preview, -v to list every sentence
+kenkyu import dissertation.bib
+kenkyu seed dissertation.docx --key answer-key.tsv     # add --dry-run to preview, -v to list every sentence
 ```
 
 Every sentence that carries a citation becomes a claim (the sentence with its citation removed), linked as *supports* to the cited papers. `seed` reads:
@@ -135,10 +135,10 @@ The headline metric is the **top-3 hit rate**: how often the cited paper appears
 
 1. `seed --key answer-key.tsv` writes one row per matched sentence: `claim_id, citekeys, original, rewrite`.
 2. Fill the `rewrite` column for about 30 rows, phrasing each sentence the way a fresh draft would.
-3. Run `kensen eval answer-key.tsv` (add `-v` for every case). It prints the misses and `top-1 / top-3 / top-10 / MRR`.
+3. Run `kenkyu eval answer-key.tsv` (add `-v` for every case). It prints the misses and `top-1 / top-3 / top-10 / MRR`.
 4. Re-run after every search change to see which steps actually help.
 
-`kensen search "a draft sentence"` runs the same search from the terminal.
+`kenkyu search "a draft sentence"` runs the same search from the terminal.
 
 ## How search works
 
@@ -155,7 +155,7 @@ Search is deterministic, so every result can be explained and reproduced.
 | `store/` | Schema (`schema.sql`) and every query |
 | `search/` | Pure query building (sentence → terms → FTS5 MATCH) |
 | `ui/` | Handlers, templates, static assets (htmx, Pico classless) |
-| `ui/editor/` | Source of the Write page editor (CodeMirror 6); `npm install && npm run build` writes `ui/static/editor.js`, which is committed so building kensen needs only Go |
+| `ui/editor/` | Source of the Write page editor (CodeMirror 6); `npm install && npm run build` writes `ui/static/editor.js`, which is committed so building kenkyu needs only Go |
 | `server/` | Thin layer over [kumo](https://github.com/ShashankRaoCoding/kumo)'s HTTP server (`kumo.New`, `kumo.Guard`); the library file is opened by `store/` |
 | `bib/` | BibTeX parser and importer |
 | `lookup/` | Link → DOI/PMID/arXiv (pure), metadata from doi.org, NCBI or page meta tags |

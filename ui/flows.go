@@ -13,11 +13,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ShashankRaoCoding/kensen/flow"
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/flow"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
-// Flow: kenryu pipelines inside kensen. A flow is a graph of Python
+// Flow: kenryu pipelines inside kenkyu. A flow is a graph of Python
 // functions kept in the library; a document shows a figure from one of its
 // nodes the way a symlink points at a file:
 //
@@ -63,7 +63,7 @@ func figKey(flow int64, version int, node string) string {
 	return fmt.Sprintf("%d@%d/%s", flow, version, node)
 }
 
-var errFlowOff = errors.New("Flow is not available in this kensen")
+var errFlowOff = errors.New("Flow is not available in this kenkyu")
 
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -168,7 +168,7 @@ func (u *UI) deleteFlow(w http.ResponseWriter, r *http.Request) {
 
 // ---------- the canvas's graph ----------
 
-// flowGraph is what kenryu's canvas loads when kensen opens it.
+// flowGraph is what kenryu's canvas loads when kenkyu opens it.
 func (u *UI) flowGraph(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
 	if err != nil {

@@ -56,7 +56,7 @@ func TestSearchAndFetch(t *testing.T) {
 			atomic.AddInt32(&gets, 1)
 		}
 		r.ParseForm()
-		if r.Form.Get("tool") != "kensen" || r.Form.Get("api_key") != "k" {
+		if r.Form.Get("tool") != "kenkyu" || r.Form.Get("api_key") != "k" {
 			t.Errorf("missing tool or api_key: %v", r.Form)
 		}
 		switch {

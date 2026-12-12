@@ -1,12 +1,12 @@
-// Package flow connects kensen to kenryu, the node editor for Python
-// functions, installed on this machine. kensen serves kenryu's canvas at
+// Package flow connects kenkyu to kenryu, the node editor for Python
+// functions, installed on this machine. kenkyu serves kenryu's canvas at
 // /kenryu/ and asks it to run flows when a figure in a document needs
 // drawing.
 //
 // kenryu listens on 127.0.0.1:8650. If a kenryu is already running there,
-// kensen uses it; otherwise kensen starts the installed one the first time
+// kenkyu uses it; otherwise kenkyu starts the installed one the first time
 // a flow is opened or a figure has to be drawn, and stops it on exit (it
-// exits when its stdin, a pipe from kensen, closes).
+// exits when its stdin, a pipe from kenkyu, closes).
 package flow
 
 import (
@@ -30,22 +30,22 @@ import (
 	"time"
 )
 
-// DefaultPort is where kensen expects kenryu.
+// DefaultPort is where kenkyu expects kenryu.
 const DefaultPort = 8650
 
-// Protocol is the version of kenryu's kensen support this kensen needs
+// Protocol is the version of kenryu's kenkyu support this kenkyu needs
 // (kenryu's KENSEN_PROTOCOL, from /api/info).
 const Protocol = 1
 
-// Runtime is the kenryu kensen uses, started on demand.
+// Runtime is the kenryu kenkyu uses, started on demand.
 type Runtime struct {
 	Command string // how to run kenryu; empty: $KENSEN_KENRYU, else kenryu, else python3 -m kenryu
 	Port    int    // 0: DefaultPort
-	Nodes   string // folder whose .py files become nodes (when kensen starts kenryu)
+	Nodes   string // folder whose .py files become nodes (when kenkyu starts kenryu)
 	Logger  *log.Logger
 
 	mu     sync.Mutex
-	cmd    *exec.Cmd // nil when kensen did not start the kenryu in use
+	cmd    *exec.Cmd // nil when kenkyu did not start the kenryu in use
 	stdin  io.WriteCloser
 	base   *url.URL
 	folder string // the nodes folder of the kenryu in use
@@ -120,7 +120,7 @@ func (r *Runtime) command() ([]string, error) {
 }
 
 // Running reports whether a kenryu is there to use, without starting one:
-// one kensen started, or one already running on kenryu's port.
+// one kenkyu started, or one already running on kenryu's port.
 func (r *Runtime) Running() bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -135,12 +135,12 @@ func (r *Runtime) Running() bool {
 	if r.base == nil {
 		r.base, _ = url.Parse(r.Address())
 		r.folder = in.Folder
-		r.logf("kensen: using the kenryu %s already running at %s, with nodes from %s", in.Version, r.base, in.Folder)
+		r.logf("kenkyu: using the kenryu %s already running at %s, with nodes from %s", in.Version, r.base, in.Folder)
 	}
 	return true
 }
 
-// Folder is the nodes folder of the kenryu in use, or kensen's own when
+// Folder is the nodes folder of the kenryu in use, or kenkyu's own when
 // none is running yet.
 func (r *Runtime) Folder() string {
 	r.mu.Lock()
@@ -154,7 +154,7 @@ func (r *Runtime) Folder() string {
 type info struct {
 	Name    string `json:"name"`
 	Version string `json:"version"`
-	Kensen  int    `json:"kensen"`
+	Kensen  int    `json:"kenkyu"`
 	Folder  string `json:"folder"`
 }
 
@@ -189,12 +189,12 @@ func (r *Runtime) Start() (*url.URL, error) {
 	if in := r.probe(); in != nil {
 		switch {
 		case in.Name != "kenryu":
-			return nil, fmt.Errorf("port %d is in use by something that is not kenryu (or a kenryu too old for kensen: update it)", r.port())
+			return nil, fmt.Errorf("port %d is in use by something that is not kenryu (or a kenryu too old for kenkyu: update it)", r.port())
 		case in.Kensen < Protocol:
-			return nil, fmt.Errorf("the kenryu running on port %d (version %s) is too old for kensen: update it and restart it", r.port(), in.Version)
+			return nil, fmt.Errorf("the kenryu running on port %d (version %s) is too old for kenkyu: update it and restart it", r.port(), in.Version)
 		}
 		r.base, r.folder = base, in.Folder
-		r.logf("kensen: using the kenryu %s already running at %s, with nodes from %s", in.Version, base, in.Folder)
+		r.logf("kenkyu: using the kenryu %s already running at %s, with nodes from %s", in.Version, base, in.Folder)
 		return base, nil
 	}
 
@@ -208,7 +208,7 @@ func (r *Runtime) Start() (*url.URL, error) {
 	if err := os.MkdirAll(r.Nodes, 0o755); err != nil {
 		return nil, fmt.Errorf("making the nodes folder: %w", err)
 	}
-	args := append(argv[1:], r.Nodes, "--port", fmt.Sprint(r.port()), "--kensen")
+	args := append(argv[1:], r.Nodes, "--port", fmt.Sprint(r.port()), "--kenkyu")
 	cmd := exec.Command(argv[0], args...)
 	cmd.Env = append(os.Environ(), "PYTHONUNBUFFERED=1", "MPLBACKEND=Agg")
 	r.stderr = tail{}
@@ -263,7 +263,7 @@ func (r *Runtime) Start() (*url.URL, error) {
 			return nil, r.startError()
 		}
 		r.cmd, r.stdin, r.base, r.folder, r.exited = cmd, stdin, base, r.Nodes, exited
-		r.logf("kensen: started kenryu at %s with nodes from %s", base, r.Nodes)
+		r.logf("kenkyu: started kenryu at %s with nodes from %s", base, r.Nodes)
 		return base, nil
 	case <-time.After(30 * time.Second):
 		cmd.Process.Kill()
@@ -274,8 +274,8 @@ func (r *Runtime) Start() (*url.URL, error) {
 func (r *Runtime) startError() error {
 	t := r.stderr.String()
 	switch {
-	case strings.Contains(t, "unrecognized arguments: --kensen"):
-		return errors.New("the installed kenryu is too old for kensen (it has no --kensen): update it")
+	case strings.Contains(t, "unrecognized arguments: --kenkyu"):
+		return errors.New("the installed kenryu is too old for kenkyu (it has no --kenkyu): update it")
 	case strings.Contains(t, "Address already in use"):
 		return fmt.Errorf("kenryu could not listen on port %d: something else is using it", r.port())
 	case t == "":
@@ -299,7 +299,7 @@ func (w logWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// Stop ends kenryu if kensen started it. A kenryu that was already running
+// Stop ends kenryu if kenkyu started it. A kenryu that was already running
 // is left alone.
 func (r *Runtime) Stop() {
 	r.mu.Lock()

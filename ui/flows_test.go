@@ -13,12 +13,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kensen/flow"
-	"github.com/ShashankRaoCoding/kensen/server"
-	"github.com/ShashankRaoCoding/kensen/store"
+	"github.com/ShashankRaoCoding/kenkyu/flow"
+	"github.com/ShashankRaoCoding/kenkyu/server"
+	"github.com/ShashankRaoCoding/kenkyu/store"
 )
 
-// flowServer is kensen with Flow on: the installed kenryu, on a free
+// flowServer is kenkyu with Flow on: the installed kenryu, on a free
 // port, with the node functions in testdata/flownodes.
 func flowServer(t *testing.T) (*httptest.Server, *store.Store) {
 	t.Helper()

@@ -69,11 +69,11 @@ func (s *Store) FinishCountRun(id int64, status, errText, summary, papers string
 	return err
 }
 
-// StopRunningCounts marks counts left running by an earlier kensen as
+// StopRunningCounts marks counts left running by an earlier kenkyu as
 // stopped. Called at start-up, when no count can be running.
 func (s *Store) StopRunningCounts() error {
 	_, err := s.q.ExecContext(bg,
-		`UPDATE count_runs SET status = 'stopped', error = 'kensen was closed while this count ran', finished_at = datetime('now') WHERE status = 'running'`)
+		`UPDATE count_runs SET status = 'stopped', error = 'kenkyu was closed while this count ran', finished_at = datetime('now') WHERE status = 'running'`)
 	return err
 }
 

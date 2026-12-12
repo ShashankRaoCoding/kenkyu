@@ -26,7 +26,7 @@
       if (dirty) scheduleSave();
     } catch (e) {
       dirty = true;
-      stateEl.textContent = "Not saved: is kensen still running?";
+      stateEl.textContent = "Not saved: is kenkyu still running?";
       saveTimer = setTimeout(save, 5000);
     } finally {
       saving = false;
@@ -43,7 +43,7 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
   titleEl.addEventListener("input", () => {
     const t = titleEl.value || "Untitled";
-    document.title = t + " · kensen";
+    document.title = t + " · kenkyu";
     const crumb = document.querySelector("[data-crumb-title]");
     if (crumb) crumb.textContent = t;
     const link = document.querySelector(`.sb-docs a[href="/write/${data.id}"]`);
@@ -117,7 +117,7 @@
       const res = await fetch("/write/suggest", { method: "POST", body });
       const html = await res.text();
       if (seq === sugSeq) sugEl.innerHTML = html;
-    } catch { /* kensen stopped; the save indicator says so */ }
+    } catch { /* kenkyu stopped; the save indicator says so */ }
   }
   sugEl.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-cite]");
@@ -197,7 +197,7 @@
   if (!data.body) ed.view.focus();
 
   // ---------- the Flow panel ----------
-  // A flow's canvas (kenryu, served by kensen at /kenryu/) in a frame beside
+  // A flow's canvas (kenryu, served by kenkyu at /kenryu/) in a frame beside
   // the document. It opens for one figure (to pin it, unpin it or see where
   // it comes from) or to add a figure, and closes again.
   const flowPanel = (() => {
@@ -217,7 +217,7 @@
     let redrawTimer = null, flushes = 0;
     const waiting = new Map(); // flush id -> resolve
 
-    try { const w = localStorage.getItem("kensen-flow-width"); if (w) root.style.setProperty("--fp-w", w); } catch {}
+    try { const w = localStorage.getItem("kenkyu-flow-width"); if (w) root.style.setProperty("--fp-w", w); } catch {}
 
     function show() {
       panel.hidden = false;
@@ -236,7 +236,7 @@
       nameEl.textContent = name || "Flow " + id;
       nameEl.href = "/flows/" + id;
       if (st.flow === id && frame.src) {
-        if (node) frame.contentWindow.postMessage({ type: "kensen:select", node }, location.origin);
+        if (node) frame.contentWindow.postMessage({ type: "kenkyu:select", node }, location.origin);
         return;
       }
       st.flow = id;
@@ -250,7 +250,7 @@
       const id = ++flushes;
       return new Promise((resolve) => {
         waiting.set(id, resolve);
-        frame.contentWindow.postMessage({ type: "kensen:flush", id }, location.origin);
+        frame.contentWindow.postMessage({ type: "kenkyu:flush", id }, location.origin);
         setTimeout(() => { waiting.delete(id); resolve(); }, 3000);
       });
     }
@@ -435,7 +435,7 @@
         grip.removeEventListener("pointermove", move);
         grip.classList.remove("dragging");
         root.classList.remove("fp-dragging");
-        try { localStorage.setItem("kensen-flow-width", getComputedStyle(root).getPropertyValue("--fp-w").trim()); } catch {}
+        try { localStorage.setItem("kenkyu-flow-width", getComputedStyle(root).getPropertyValue("--fp-w").trim()); } catch {}
       };
       grip.addEventListener("pointermove", move);
       grip.addEventListener("pointerup", up, { once: true });
