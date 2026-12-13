@@ -1,0 +1,55 @@
+<?xml version="1.0" ?>
+<!DOCTYPE PubmedArticleSet PUBLIC "-//NLM//DTD PubMedArticle, 1st January 2025//EN" "https://dtd.nlm.nih.gov/ncbi/pubmed/out/pubmed_250101.dtd">
+<PubmedArticleSet>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">11111111</PMID>
+    <Article PubModel="Print">
+      <Journal>
+        <JournalIssue CitedMedium="Internet"><Volume>12</Volume><PubDate><Year>2021</Year><Month>Mar</Month></PubDate></JournalIssue>
+        <Title>Genome biology</Title>
+      </Journal>
+      <ArticleTitle>Benchmarking gene regulatory network inference in single cells.</ArticleTitle>
+      <Abstract>
+        <AbstractText Label="BACKGROUND">Many tools infer gene regulatory networks.</AbstractText>
+        <AbstractText Label="RESULTS">Most methods performed well on synthetic data. On real data, inferred networks were close to random.</AbstractText>
+      </Abstract>
+      <AuthorList CompleteYN="Y">
+        <Author ValidYN="Y"><LastName>Pratapa</LastName><ForeName>Aditya</ForeName><Initials>A</Initials></Author>
+      </AuthorList>
+      <ELocationID EIdType="doi" ValidYN="Y">10.1000/one</ELocationID>
+    </Article>
+  </MedlineCitation>
+  <PubmedData><ArticleIdList><ArticleId IdType="pubmed">11111111</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">22222222</PMID>
+    <Article PubModel="Print">
+      <Journal>
+        <JournalIssue CitedMedium="Internet"><PubDate><MedlineDate>2019 Nov-Dec</MedlineDate></PubDate></JournalIssue>
+        <Title>Nature methods</Title>
+      </Journal>
+      <ArticleTitle>Network inference with <i>in silico</i> perturbations.</ArticleTitle>
+      <Abstract>
+        <AbstractText>We revisit benchmarks of network inference. Contrary to earlier reports, regulatory network inference methods did not perform poorly on <i>E. coli</i> benchmarks once the gold standard was corrected. This is not only a technical point.</AbstractText>
+      </Abstract>
+      <AuthorList CompleteYN="Y">
+        <Author ValidYN="Y"><LastName>Doe</LastName><Initials>J</Initials></Author>
+        <Author ValidYN="Y"><CollectiveName>DREAM Consortium</CollectiveName></Author>
+      </AuthorList>
+    </Article>
+  </MedlineCitation>
+  <PubmedData><ArticleIdList><ArticleId IdType="doi">10.1000/TWO</ArticleId></ArticleIdList></PubmedData>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">33333333</PMID>
+    <Article PubModel="Print">
+      <Journal><JournalIssue><PubDate><Year>2015</Year></PubDate></JournalIssue><Title>Bioinformatics</Title></Journal>
+      <ArticleTitle>A gene expression atlas.</ArticleTitle>
+      <Abstract><AbstractText>Expression did not change with age.</AbstractText></Abstract>
+    </Article>
+  </MedlineCitation>
+</PubmedArticle>
+</PubmedArticleSet>

@@ -1,0 +1,57 @@
+{{define "content"}}
+{{with .Data}}
+<h2>Add a claim</h2>
+{{with .Err}}<p class="error" role="alert">{{.}}</p>{{end}}
+<form id="quickadd" method="post" action="/claims">
+  <label>Paper
+    <input name="paper" list="paperlist" value="{{.Paper}}" placeholder="Start typing a citekey, author or title" autocomplete="off" {{if not .Paper}}autofocus{{end}}>
+    <small>Leave empty to save the claim now and link papers later. Not in the library? <a href="/papers/new">Add it from a link</a>.</small>
+  </label>
+  <datalist id="paperlist">
+    {{range .Papers}}<option value="{{.Citekey}} — {{short .Title 80}}">{{.Authors}} {{.Year}}</option>{{end}}
+  </datalist>
+
+  <label>Claim, in your own words
+    <textarea name="text" rows="3" required {{if .Paper}}autofocus{{end}}
+      hx-post="/claims/similar" hx-trigger="input changed delay:400ms" hx-target="#similar" hx-swap="innerHTML">{{.Text}}</textarea>
+  </label>
+  <div id="similar"></div>
+
+  <div class="grid-row">
+    <label>Link type
+      <select name="type">
+        {{$t := .Type}}{{range linkTypes}}<option value="{{.}}" {{if eq . $t}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+    </label>
+    <label>Page <input name="page" value="{{.Page}}" placeholder="e.g. 4"></label>
+    <label>Tags <input name="tags" value="{{.Tags}}" placeholder="comma separated"></label>
+  </div>
+  <label>Quote <small class="muted">(optional, the passage that supports it)</small>
+    <textarea name="quote" rows="2">{{.Quote}}</textarea>
+  </label>
+  <div class="actions">
+    <button type="submit" name="then" value="another">Save and add another from this paper</button>
+    <button type="submit" name="then" value="view" class="secondary">Save and view</button>
+  </div>
+</form>
+{{end}}
+{{end}}
+
+{{define "similar"}}
+{{if .Hits}}
+<article class="similar">
+  <header><small>Similar claims already in the library. If one says the same thing, link the paper to it instead of adding a duplicate.</small></header>
+  <ul>
+  {{range .Hits}}
+    <li>
+      <a href="/claims/{{.Claim.ID}}" target="_blank">{{highlight .Highlight}}</a>
+      <small class="muted">({{len .Links}} paper{{if ne (len .Links) 1}}s{{end}})</small>
+      <button type="button" class="link-btn"
+        hx-post="/claims/{{.Claim.ID}}/links"
+        hx-include="#quickadd [name=paper], #quickadd [name=type], #quickadd [name=page], #quickadd [name=quote]">Link paper here</button>
+    </li>
+  {{end}}
+  </ul>
+</article>
+{{end}}
+{{end}}

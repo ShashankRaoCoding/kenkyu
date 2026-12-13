@@ -1,0 +1,45 @@
+{{define "content"}}
+<section>
+  <form action="/" method="get" hx-boost="false">
+    <label for="q">Draft sentence</label>
+    <textarea id="q" name="q" rows="3" autofocus
+      placeholder="Paste the sentence you are writing, e.g. Benchmarks of GRN inference rarely test whether networks help downstream prediction."
+      hx-post="/search" hx-trigger="input changed delay:300ms, search" hx-target="#results" hx-sync="this:replace">{{.Data.Query.Sentence}}</textarea>
+    <small>Results update as you type. Matching is word-based (FTS5 + BM25), so every result shows which of your words it matched.</small>
+  </form>
+</section>
+<section id="results" aria-live="polite">{{template "results" .Data}}</section>
+{{end}}
+
+{{define "results"}}
+{{if .Err}}<p class="error">Search failed: {{.Err}}</p>{{end}}
+{{if .Query.Terms}}
+  <p class="muted terms">Searching for: {{range .Query.Terms}}<code>{{.}}</code> {{end}}</p>
+  {{if .Hits}}
+    <ol class="hits">
+    {{range .Hits}}
+      <li>
+        <article class="hit">
+          <p class="claim-text"><a href="/claims/{{.Claim.ID}}">{{highlight .Highlight}}</a></p>
+          {{if .Links}}
+            {{range groupLinks .Links}}
+              <div class="group">{{template "badge" .Type}}
+                {{range .Links}}<div>{{template "paper_line" .}}</div>{{end}}
+              </div>
+            {{end}}
+            {{with supporting .Links}}{{if gt (len .) 1}}<p><button type="button" class="copy secondary" data-copy="{{citekeys .}}">Copy all supporting citekeys</button></p>{{end}}{{end}}
+          {{else}}
+            <p class="muted">No papers linked yet. <a href="/claims/{{.Claim.ID}}">Add one</a>.</p>
+          {{end}}
+          <footer class="hit-meta"><small>{{template "tags" .Claim.TagList}} <span class="muted">score {{printf "%.2f" .Score}}</span></small></footer>
+        </article>
+      </li>
+    {{end}}
+    </ol>
+  {{else}}
+    <p>No claims match. <a href="/claims/new?text={{query .Query.Sentence}}">Add this as a new claim</a>.</p>
+  {{end}}
+{{else}}
+  <p class="muted">Type or paste a sentence from your draft to find the claims, and papers, that back it.</p>
+{{end}}
+{{end}}

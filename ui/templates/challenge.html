@@ -1,0 +1,62 @@
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>Evidence against</h2>
+  <p class="muted">Papers in PubMed that push back on claim #{{.Claim.ID}}. Nothing is saved until you link one.</p>
+</hgroup>
+<blockquote class="claim-big"><a href="/claims/{{.Claim.ID}}">{{.Claim.Text}}</a></blockquote>
+
+<form class="challenge-query" hx-get="/claims/{{.Claim.ID}}/challenge/results" hx-target="#challenge-results">
+  <input id="challenge-q" name="q" value="{{.Report.Query}}" autocomplete="off" aria-label="PubMed query"
+         placeholder="Built from the claim's words ({{join .Report.Terms ", "}}) and negative wording">
+  <button type="submit">Search again</button>
+</form>
+
+<div id="challenge-results" hx-get="/claims/{{.Claim.ID}}/challenge/results{{with .Report.Query}}?q={{query .}}{{end}}" hx-trigger="load">
+  <p class="muted" aria-busy="true">Asking PubMed and reading the abstracts…</p>
+</div>
+{{end}}
+{{end}}
+
+{{define "challenge_results"}}
+{{if .Err}}<p class="error">{{.Err}}</p>{{end}}
+{{with .Report}}{{if .Query}}
+<input id="challenge-q" name="q" value="{{.Query}}" autocomplete="off" aria-label="PubMed query" hx-swap-oob="true">
+<p class="muted"><small>
+  {{if .Broad}}Papers with any of the claim's words{{else}}Papers with all of the claim's words{{end}}
+  and negative wording: {{plural .Count "result" "results"}} in PubMed{{if .Results}}, the first {{len .Results}} read and ranked by their most negative sentence{{end}}.
+  <a href="{{.PubMedURL}}" target="_blank" rel="noopener">Open in PubMed</a>
+</small></p>
+{{end}}{{end}}
+{{if .Rows}}
+<ol class="challenge">
+{{range .Rows}}
+  <li{{if not .Cue}} class="weak"{{end}}>
+    {{if and .Plain .Matched}}
+      {{if not .Cue}}<p class="muted"><small>No sentence here argues against the claim; the closest:</small></p>{{end}}
+      <p class="evidence-sentence">{{evidence .Evidence}}</p>
+    {{end}}
+    <p class="paper-line">
+      <a href="https://pubmed.ncbi.nlm.nih.gov/{{.PMID}}/" target="_blank" rel="noopener">{{with firstAuthor .Meta.AuthorString}}{{.}}{{else}}PMID {{.PMID}}{{end}}{{with .Meta.Year}} ({{.}}){{end}}</a>
+      <span class="muted">{{if ne .Plain .Meta.Title}}{{short .Meta.Title 110}}{{if .Meta.Venue}} · {{end}}{{end}}{{with .Meta.Venue}}<em>{{.}}</em>{{end}}</span>
+    </p>
+    {{if .Existing}}<p><small>In your library as <a href="/papers/{{.Existing.ID}}">{{.Existing.Citekey}}</a>{{with .LinkedAs}}, linked to this claim as {{template "badge" .}}{{end}}</small></p>{{end}}
+    <form class="challenge-link" hx-post="/claims/{{$.Claim.ID}}/challenge/link" hx-target="this" hx-swap="outerHTML">
+      <input type="hidden" name="pmid" value="{{.PMID}}">
+      <input type="hidden" name="quote" value="{{.Plain}}">
+      <select name="type" aria-label="Link type">{{range linkTypes}}<option value="{{.}}"{{if eq . "contradicts"}} selected{{end}}>{{.}}</option>{{end}}</select>
+      <button type="submit" class="secondary">{{if .LinkedAs}}Change link{{else if .Existing}}Link to claim{{else}}Add and link{{end}}</button>
+    </form>
+  </li>
+{{end}}
+</ol>
+{{else if not .Err}}
+<p class="muted">PubMed found nothing for this query. Try fewer or broader words above.</p>
+{{end}}
+{{end}}
+
+{{define "challenge_linked"}}
+{{if .Err}}<p class="error"><small>{{.Err}}</small></p>
+{{else}}<p class="linked"><small>{{if .Added}}Added to the library as{{else}}Linked{{end}} <a href="/papers/{{.Paper.ID}}">{{.Paper.Citekey}}</a>{{if .Added}}, linked{{end}} as {{template "badge" .Type}}</small></p>
+{{end}}
+{{end}}
