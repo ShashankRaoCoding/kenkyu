@@ -1,0 +1,14 @@
+{{define "copy"}}<button type="button" class="copy" data-copy="{{.}}" title="Copy citekey">{{.}}</button>{{end}}
+
+{{define "badge"}}<span class="badge {{slug .}}">{{.}}</span>{{end}}
+
+{{define "paper_line"}}
+<span class="paper-line">
+  {{template "copy" .Paper.Citekey}}
+  <a href="/papers/{{.Paper.ID}}">{{firstAuthor .Paper.Authors}}{{with .Paper.Year}} ({{.}}){{end}}</a>
+  <span class="muted">{{short .Paper.Title 90}}</span>
+  {{with .Page}}<span class="muted">· p. {{.}}</span>{{end}}
+</span>
+{{end}}
+
+{{define "tags"}}{{range .}}<a class="tag" href="/claims?tag={{query .}}">{{.}}</a>{{end}}{{end}}

@@ -1,0 +1,38 @@
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>{{.Paper.Title}}</h2>
+  <p>{{.Paper.Authors}}{{with .Paper.Year}} ({{.}}){{end}}{{with .Paper.Venue}} · <em>{{.}}</em>{{end}}</p>
+</hgroup>
+<p>
+  {{template "copy" .Paper.Citekey}}
+  {{with .Paper.DOI}}<a href="https://doi.org/{{.}}" target="_blank" rel="noopener">doi:{{.}}</a>{{end}}
+</p>
+<p><a href="/claims/new?paper={{query .Paper.Citekey}}" role="button">Add a claim from this paper</a></p>
+
+<h3>What this paper can support <small class="muted">{{.Total}}</small></h3>
+{{if .Groups}}
+  {{$paperID := .Paper.ID}}
+  {{range .Groups}}
+    <section class="evidence">
+      <h4>{{template "badge" .Type}} <small class="muted">{{len .Links}}</small></h4>
+      <ul>
+      {{range .Links}}
+        <li>
+          <a href="/claims/{{.Claim.ID}}">{{.Claim.Text}}</a>
+          {{with .Page}}<small class="muted">p. {{.}}</small>{{end}}
+          {{with .Quote}}<blockquote class="quote">{{.}}</blockquote>{{end}}
+          <form method="post" action="/links/{{.ID}}/delete" class="inline">
+            <input type="hidden" name="back" value="/papers/{{$paperID}}">
+            <button type="submit" class="link-btn danger">unlink</button>
+          </form>
+        </li>
+      {{end}}
+      </ul>
+    </section>
+  {{end}}
+{{else}}
+  <p class="muted">No claims linked to this paper yet.</p>
+{{end}}
+{{end}}
+{{end}}
