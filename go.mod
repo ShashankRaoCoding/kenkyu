@@ -1,4 +1,4 @@
-module github.com/ShashankRaoCoding/kenkyu
+module github.com/ShashankRaoCoding/kensen
 
 go 1.27.0
 
