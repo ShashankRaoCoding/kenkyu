@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/ShashankRaoCoding/kenkyu/cite"
 )
 
 // Reference contains the library fields needed to format an APA reference.
@@ -79,84 +81,27 @@ var (
 	headingRE        = regexp.MustCompile(`^(#{1,6})\s+(.+)$`)
 	listRE           = regexp.MustCompile(`^(\s*)([-+*]|\d+[.)])\s+(.+)$`)
 	horizontalRuleRE = regexp.MustCompile(`^\s*(?:(?:\*\s*){3,}|(?:-\s*){3,}|(?:_\s*){3,})$`)
-	citationRE       = regexp.MustCompile(`\[([^\]\n]*@[^\]\n]*)\]`)
-	bareCitationRE   = regexp.MustCompile(`(^|[^\w])-?@([\w:.#$%&\-+?<>~/]+)`)
 	boldRE           = regexp.MustCompile(`\*\*([^*]+)\*\*|__([^_]+)__`)
 	italicRE         = regexp.MustCompile(`\*([^*]+)\*|_([^_]+)_`)
 	codeRE           = regexp.MustCompile("`([^`]+)`")
 	linkRE           = regexp.MustCompile(`\[([^\]]+)\]\([^)]+\)`)
 )
 
-var citeKeyRE = regexp.MustCompile(`(?m)(?:^|[^\w])-?@([\w:.#$%&\-+?<>~/]+)`)
+// apaStyle formats citations and references; documents are APA for now.
+var apaStyle, _ = cite.Lookup("apa")
 
-func citedKeys(markdown string) []string {
-	seen := map[string]bool{}
-	var keys []string
-	for _, m := range citeKeyRE.FindAllStringSubmatch(markdown, -1) {
-		key := m[1]
-		if !seen[key] {
-			seen[key] = true
-			keys = append(keys, key)
-		}
+func citeRefs(refs map[string]Reference) map[string]cite.Ref {
+	out := make(map[string]cite.Ref, len(refs))
+	for k, r := range refs {
+		out[k] = cite.Ref(r)
 	}
-	return keys
+	return out
 }
 
-func renderCitations(markdown string, refs map[string]Reference) string {
-	markdown = citationRE.ReplaceAllStringFunc(markdown, func(group string) string {
-		m := citationRE.FindStringSubmatch(group)
-		if len(m) < 2 {
-			return group
-		}
-		var parts []string
-		hasSuppressAuthor := false
-		for _, item := range strings.Split(m[1], ";") {
-			km := citeKeyRE.FindStringSubmatch(item)
-			if km == nil {
-				continue
-			}
-			key := km[1]
-			suppressAuthor := strings.Contains(item, "-@")
-			hasSuppressAuthor = hasSuppressAuthor || suppressAuthor
-			if r, ok := refs[key]; ok {
-				if suppressAuthor {
-					parts = append(parts, apaYear(r.Year))
-				} else {
-					parts = append(parts, apaAuthor(r.Authors)+", "+apaYear(r.Year))
-				}
-			} else if suppressAuthor {
-				parts = append(parts, "n.d.")
-			} else {
-				parts = append(parts, key)
-			}
-		}
-		if len(parts) == 0 {
-			return group
-		}
-		if hasSuppressAuthor && len(parts) == 1 {
-			return "(" + parts[0] + ")"
-		}
-		return "(" + strings.Join(parts, "; ") + ")"
-	})
+func citedKeys(markdown string) []string { return cite.CitedKeys(markdown) }
 
-	return bareCitationRE.ReplaceAllStringFunc(markdown, func(group string) string {
-		m := bareCitationRE.FindStringSubmatch(group)
-		if m == nil {
-			return group
-		}
-		key := m[2]
-		r, ok := refs[key]
-		if strings.Contains(m[0], "-@") {
-			if ok {
-				return m[1] + apaYear(r.Year)
-			}
-			return m[1] + "n.d."
-		}
-		if ok {
-			return m[1] + apaAuthor(r.Authors) + " (" + apaYear(r.Year) + ")"
-		}
-		return m[1] + key
-	})
+func renderCitations(markdown string, refs map[string]Reference) string {
+	return apaStyle.RenderMarkdown(markdown, citeRefs(refs))
 }
 
 // RenderCitations replaces Pandoc-style citations with formatted in-text
@@ -171,122 +116,11 @@ func RenderCitations(markdown string, references []Reference) string {
 
 // FormatAPAReference formats one reference using the same APA-style rules as
 // the Word exporter.
-func FormatAPAReference(r Reference) string {
-	return apaReference(r)
-}
+func FormatAPAReference(r Reference) string { return apaReference(r) }
 
-func apaAuthor(authors string) string {
-	names := authorNames(authors)
-	if len(names) == 0 {
-		return "Unknown author"
-	}
-	families := make([]string, len(names))
-	for i, name := range names {
-		families[i] = familyFromName(name)
-	}
-	switch len(families) {
-	case 1:
-		return families[0]
-	case 2:
-		return families[0] + " & " + families[1]
-	default:
-		return families[0] + " et al."
-	}
-}
+func apaReference(r Reference) string { return apaStyle.EntryText(cite.Ref(r), 0) }
 
-func familyFromName(name string) string {
-	name = strings.TrimSpace(name)
-	family, _, found := strings.Cut(name, ",")
-	if found {
-		family = strings.TrimSpace(family)
-		if family != "" {
-			return family
-		}
-	}
-	fields := strings.Fields(name)
-	if len(fields) > 1 {
-		return fields[len(fields)-1]
-	}
-	return name
-}
-
-func apaFamily(authors string) string {
-	names := authorNames(authors)
-	if len(names) == 0 {
-		return "Unknown"
-	}
-	return familyFromName(names[0])
-}
-
-func authorNames(authors string) []string {
-	var names []string
-	for _, name := range strings.Split(authors, ";") {
-		if name = strings.TrimSpace(name); name != "" {
-			names = append(names, name)
-		}
-	}
-	return names
-}
-
-func apaYear(year string) string {
-	year = strings.TrimSpace(year)
-	if year == "" {
-		return "n.d."
-	}
-	return year
-}
-
-func apaReference(r Reference) string {
-	var b strings.Builder
-	b.WriteString(apaAuthorsReference(r.Authors))
-	b.WriteString(" (" + apaYear(r.Year) + "). ")
-	if r.Title != "" {
-		b.WriteString(r.Title + ".")
-	}
-	if r.Venue != "" {
-		b.WriteString(" " + r.Venue + ".")
-	}
-	if r.DOI != "" {
-		doi := strings.TrimSpace(r.DOI)
-		doi = strings.TrimPrefix(doi, "https://doi.org/")
-		doi = strings.TrimPrefix(doi, "http://doi.org/")
-		b.WriteString(" https://doi.org/" + doi)
-	}
-	return strings.TrimSpace(b.String())
-}
-
-func apaAuthorsReference(authors string) string {
-	names := authorNames(authors)
-	if len(names) == 0 {
-		return "Unknown author"
-	}
-	formatted := make([]string, 0, len(names))
-	for _, name := range names {
-		family, given, found := strings.Cut(name, ",")
-		family = strings.TrimSpace(family)
-		given = strings.TrimSpace(given)
-		if !found || given == "" {
-			formatted = append(formatted, strings.TrimSpace(name))
-			continue
-		}
-		var initials strings.Builder
-		for _, part := range strings.Fields(given) {
-			part = strings.Trim(part, ".- ")
-			if part != "" {
-				initials.WriteString(string([]rune(part)[:1]) + ". ")
-			}
-		}
-		formatted = append(formatted, family+", "+strings.TrimSpace(initials.String()))
-	}
-	switch len(formatted) {
-	case 1:
-		return formatted[0]
-	case 2:
-		return formatted[0] + " & " + formatted[1]
-	default:
-		return strings.Join(formatted[:len(formatted)-1], ", ") + ", & " + formatted[len(formatted)-1]
-	}
-}
+func apaFamily(authors string) string { return cite.FirstFamily(authors) }
 
 func inlineMarkdown(text string) string {
 	text = linkRE.ReplaceAllString(text, "$1")

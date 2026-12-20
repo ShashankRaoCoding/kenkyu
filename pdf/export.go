@@ -3,6 +3,8 @@
 package pdf
 
 import (
+	"github.com/ShashankRaoCoding/kenkyu/cite"
+
 	"io"
 	"regexp"
 	"sort"
@@ -131,18 +133,13 @@ func (d *document) references(cited []string, refs map[string]Reference) {
 	})
 	d.paragraph([]span{{text: "References", style: bold}}, block{size: 15, before: 8, after: 8, keep: true})
 	for _, r := range ordered {
-		text := docx.FormatAPAReference(docx.Reference(r))
-		spans := []span{{text: text, style: regular}}
-		// APA sets the journal name in italics.
-		if venue := " " + r.Venue + "."; r.Venue != "" {
-			if at := strings.LastIndex(text, venue); at >= 0 {
-				end := at + len(venue) - 1
-				spans = []span{
-					{text: text[:at+1], style: regular},
-					{text: r.Venue, style: italic},
-					{text: text[end:], style: regular},
-				}
+		var spans []span
+		for _, run := range apaStyle.Entry(cite.Ref(r), 0) {
+			st := regular
+			if run.Italic {
+				st = italic
 			}
+			spans = append(spans, span{text: run.Text, style: st})
 		}
 		d.paragraph(spans, block{size: bodySize, hanging: 36, after: 6})
 	}
@@ -253,3 +250,6 @@ func family(authors string) string {
 	parts := strings.Fields(first)
 	return parts[len(parts)-1]
 }
+
+// apaStyle formats the reference list; drafts are APA for now.
+var apaStyle, _ = cite.Lookup("apa")
