@@ -1,0 +1,14 @@
+/* The presenter page: the slide alone on black, a bar that appears when the
+   mouse moves. */
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+.pr-stage { position: fixed; inset: 0; display: grid; place-items: center; }
+#pr-canvas { display: block; cursor: pointer; }
+.pr-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 1.5rem; align-items: center;
+  padding: .5rem 1rem; font: 13px system-ui, sans-serif; color: #ddd; background: rgba(0, 0, 0, .55);
+  opacity: 0; transition: opacity .3s;
+}
+.pr-bar.shown { opacity: 1; }
+.pr-warn { color: #f2a491; }
+.pr-warn:empty { display: none; }
+.pr-keys { margin-left: auto; color: #999; }

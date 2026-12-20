@@ -131,7 +131,7 @@ func New(st *store.Store, logger *log.Logger) (*UI, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document", "challenge", "count", "count_run", "flows", "flow"} {
+	for _, page := range []string{"search", "claims", "claim", "claim_new", "papers", "paper", "paper_new", "import", "write", "document", "challenge", "count", "count_run", "flows", "flow", "decks", "deck", "present"} {
 		t, err := template.Must(base.Clone()).ParseFS(templateFS, "templates/"+page+".html")
 		if err != nil {
 			return nil, err
@@ -205,6 +205,7 @@ func (u *UI) Routes(s *server.Server) {
 	s.Handle("POST /flows/{id}/delete", u.deleteFlow)
 	s.Handle("POST /flows/{id}/freeze", u.freezeFlow)
 	s.Handle("GET /api/flows", u.flowsJSON)
+	s.Handle("GET /api/flows/{id}/nodes", u.flowNodesJSON)
 	s.Handle("GET /fig/{ref}/{file}", u.figure)
 	if u.flow != nil {
 		s.Mux.Handle("/kenryu/", u.flow.Proxy("/kenryu"))
@@ -213,6 +214,22 @@ func (u *UI) Routes(s *server.Server) {
 			http.Error(w, errFlowOff.Error(), http.StatusServiceUnavailable)
 		})
 	}
+
+	s.Handle("GET /decks", u.decksPage)
+	s.Handle("POST /decks", u.createDeck)
+	s.Handle("POST /decks/import", u.importDeck)
+	s.Handle("GET /decks/{id}", u.deckPage)
+	s.Handle("GET /decks/{id}/present", u.presentPage)
+	s.Handle("POST /decks/{id}/scene", u.saveDeckScene)
+	s.Handle("POST /decks/{id}/rename", u.renameDeck)
+	s.Handle("POST /decks/{id}/style", u.setDeckStyle)
+	s.Handle("POST /decks/{id}/delete", u.deleteDeck)
+	s.Handle("GET /decks/{id}/frames", u.deckFrameHashes)
+	s.Handle("POST /decks/{id}/frames", u.saveDeckFrames)
+	s.Handle("GET /decks/{id}/draft", u.deckDraft)
+	s.Handle("GET /decks/{id}/export.pdf", u.deckPDF)
+	s.Handle("GET /deck/{id}/{file}", u.deckFramePNG)
+	s.Handle("POST /api/cite", u.citeJSON)
 
 	s.Handle("GET /import", u.importPage)
 	s.Handle("POST /import", u.importBib)
@@ -231,6 +248,7 @@ type page struct {
 	// For the sidebar and the top bar.
 	Path    string           // the request path, to mark the current link
 	Docs    []store.Document // listed in the sidebar (titles only)
+	Decks   []store.Deck     // listed in the sidebar (titles only)
 	Section struct{ Name, URL string }
 }
 
@@ -245,12 +263,15 @@ var sections = map[string]struct{ Name, URL string }{
 	"count":  {"Count", "/count"},
 	"flows":  {"Flows", "/flows"},
 	"flow":   {"Flows", "/flows"},
+	"decks":  {"Decks", "/decks"},
+	"deck":   {"Decks", "/decks"},
 }
 
 func (u *UI) render(w http.ResponseWriter, r *http.Request, name, nav, title string, data any) {
 	p := page{Title: title, Nav: nav, Data: data, Flash: r.URL.Query().Get("flash"), Path: r.URL.Path}
 	p.Counts.Papers, p.Counts.Claims, p.Counts.Links, _ = u.st.Counts()
 	p.Docs, _ = u.st.Documents()
+	p.Decks, _ = u.st.Decks()
 	p.Section = sections[nav]
 	u.exec(w, name, "layout", p)
 }

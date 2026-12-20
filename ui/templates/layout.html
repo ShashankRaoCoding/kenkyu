@@ -20,7 +20,7 @@
 <script src="/static/htmx.min.js" defer></script>
 <script src="/static/app.js" defer></script>
 </head>
-<body{{if not (or (eq .Nav "write") (eq .Nav "flow"))}} hx-boost="true"{{end}}>
+<body{{if not (or (eq .Nav "write") (eq .Nav "flow") (eq .Nav "deck") (eq .Nav "decks"))}} hx-boost="true"{{end}}>
 <div class="app">
   <aside class="sidebar" id="sidebar" aria-label="Sidebar">
     <div class="sb-head">
@@ -49,6 +49,19 @@
       {{end}}
     </nav>
 
+    <div class="sb-label">
+      <a href="/decks" hx-boost="false">Decks</a>
+      <a href="/decks" hx-boost="false" class="text-btn" title="Start a new deck or import a ryusei scene">New</a>
+    </div>
+    <nav class="sb-nav sb-docs">
+      {{range .Decks}}
+        {{$href := printf "/decks/%d" .ID}}
+        <a href="{{$href}}" hx-boost="false" {{if eq $.Path $href}}aria-current="page"{{end}} title="{{.Title}}">{{.Title}}</a>
+      {{else}}
+        <span class="sb-empty">No decks yet</span>
+      {{end}}
+    </nav>
+
     <div class="sb-label"><span>Library</span></div>
     <nav class="sb-nav">
       <a href="/papers" {{if eq .Nav "papers"}}aria-current="page"{{end}}>Papers<span class="count">{{.Counts.Papers}}</span></a>
@@ -73,12 +86,12 @@
     <header class="topbar">
       <button type="button" class="text-btn sb-open" data-toggle-sidebar title="Show sidebar (Ctrl+\)">Menu</button>
       <nav class="crumbs" aria-label="Breadcrumb">
-        {{with .Section.Name}}{{if ne . $.Title}}<a href="{{$.Section.URL}}"{{if or (eq $.Nav "write") (eq $.Nav "flow")}} hx-boost="false"{{end}}>{{.}}</a><span class="sep">/</span>{{end}}{{end}}
+        {{with .Section.Name}}{{if ne . $.Title}}<a href="{{$.Section.URL}}"{{if or (eq $.Nav "write") (eq $.Nav "flow") (eq $.Nav "deck")}} hx-boost="false"{{end}}>{{.}}</a><span class="sep">/</span>{{end}}{{end}}
         <span class="crumb-title" data-crumb-title>{{.Title}}</span>
       </nav>
       <div class="topbar-actions">{{block "actions" .}}{{end}}</div>
     </header>
-    <main{{if eq .Nav "write"}} class="wide"{{else if eq .Nav "flow"}} class="bleed"{{end}}>
+    <main{{if eq .Nav "write"}} class="wide"{{else if or (eq .Nav "flow") (eq .Nav "deck")}} class="bleed"{{end}}>
       {{with .Flash}}<p class="flash" role="status">{{.}}</p>{{end}}
       {{template "content" .}}
     </main>

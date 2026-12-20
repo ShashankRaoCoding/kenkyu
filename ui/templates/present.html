@@ -1,0 +1,22 @@
+{{define "present"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Deck.Title}} · presenting</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E7%A0%94%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/deck/present.css">
+</head>
+<body class="presenting">
+<script type="application/json" id="deck-boot">{{.JSON}}</script>
+<main class="pr-stage" id="pr-stage">
+  <canvas id="pr-canvas" width="1280" height="720" aria-label="Slide"></canvas>
+</main>
+<div class="pr-bar" id="pr-bar">
+  <span id="pr-count"></span>
+  <span id="pr-warn" class="pr-warn"></span>
+  <span class="pr-keys">→ / Space / click: next · ← back · F full screen · N notes window · Esc leave full screen</span>
+</div>
+<script type="module" src="/static/deck/present.js"></script>
+</body>
+</html>{{end}}

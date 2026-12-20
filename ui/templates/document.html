@@ -4,6 +4,7 @@
 <a class="tb-btn" href="/write/{{.Data.Doc.ID}}/download" title="Download as Markdown">Download .md</a>
 <a class="tb-btn" id="download-docx" href="/write/{{.Data.Doc.ID}}/download.docx" title="Download as Word document">Download .docx</a>
 <a class="tb-btn" id="download-pdf" href="/write/{{.Data.Doc.ID}}/download.pdf" title="Download a read-only PDF">Download .pdf</a>
+<form method="post" action="/decks" class="tb-form" hx-boost="false"><input type="hidden" name="from" value="{{.Data.Doc.ID}}"><button type="submit" class="tb-btn" title="Start a deck from this draft: a title slide, then one slide per heading">Make slides</button></form>
 <button type="button" class="tb-btn" data-toggle-panel title="Show or hide suggestions">Suggestions</button>
 {{end}}
 

@@ -262,6 +262,36 @@ func (u *UI) flowsJSON(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, out)
 }
 
+// flowNodesJSON lists a flow's nodes for the deck editor's figure picker:
+// [{"id": "7", "title": "Volcano plot", "type": "plots.volcano"}].
+func (u *UI) flowNodesJSON(w http.ResponseWriter, r *http.Request) {
+	id, err := pathID(r)
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	f, err := u.st.FlowByID(id)
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	g, err := store.ParseFlowGraph([]byte(f.Graph))
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	type item struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+		Type  string `json:"type"`
+	}
+	out := make([]item, 0, len(g.Nodes))
+	for _, n := range g.Nodes {
+		out = append(out, item{n.ID, nodeTitle(f, n), n.Type})
+	}
+	writeJSON(w, out)
+}
+
 // ---------- figures ----------
 
 var (

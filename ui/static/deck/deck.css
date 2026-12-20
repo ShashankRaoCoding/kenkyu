@@ -1,0 +1,118 @@
+/* The deck editor. Colours come from kenkyu's paper-and-ink variables in
+   app.css, so it follows the light and dark themes like every other page. */
+
+.deck-editor { display: flex; flex-direction: column; flex: 1; min-height: calc(100vh - 2.75rem); }
+
+/* ---------- topbar additions ---------- */
+input.deck-title {
+  margin: 0; height: 1.9rem; padding: .1rem .5rem; width: 16rem; font-size: .85rem;
+  border-color: transparent; background: transparent;
+}
+input.deck-title:hover, input.deck-title:focus { border-color: var(--pico-form-element-border-color); background: var(--pico-form-element-background-color); }
+.tb-select select { margin: 0; height: 1.9rem; padding: 0 1.8rem 0 .5rem; font-size: .82rem; width: auto; }
+.deck-status { font-size: .8rem; min-width: 4rem; white-space: nowrap; }
+a.tb-btn.primary { background: var(--pico-primary-background); color: var(--pico-primary-inverse); }
+a.tb-btn.primary:hover { background: var(--pico-primary-hover-background); color: var(--pico-primary-inverse); }
+.tb-menu { position: relative; margin: 0; }
+.tb-menu > summary { list-style: none; }
+.tb-menu > summary::-webkit-details-marker, .tb-menu > summary::after { display: none; }
+.tb-menu-list {
+  position: absolute; right: 0; top: calc(100% + .25rem); z-index: 30; min-width: 15rem;
+  display: flex; flex-direction: column; padding: .3rem; border-radius: 6px;
+  background: var(--pico-card-background-color); box-shadow: 0 6px 24px rgba(40, 30, 10, .18), 0 0 0 1px var(--k-line);
+}
+.tb-menu-list > button, .tb-menu-list > a {
+  all: unset; box-sizing: border-box; cursor: pointer; padding: .4rem .6rem; border-radius: 4px; font-size: .85rem; color: var(--k-text);
+}
+.tb-menu-list > button:hover, .tb-menu-list > a:hover { background: var(--k-hover); }
+
+/* ---------- toolbar ---------- */
+.deck-toolbar {
+  display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: center;
+  padding: .4rem .75rem; border-bottom: 1px solid var(--k-line); font-size: .82rem;
+}
+.deck-toolbar .group { display: flex; gap: .2rem; align-items: center; flex-wrap: wrap; }
+.deck-toolbar .group.right { margin-left: auto; }
+.deck-toolbar button, .deck-editor button.small, .deck-editor a.small {
+  width: auto; margin: 0; padding: .2rem .55rem; font-size: .8rem; line-height: 1.4;
+  background: transparent; color: var(--k-text); border: 1px solid var(--k-line); border-radius: 4px;
+}
+.deck-toolbar button:hover, .deck-editor button.small:hover, .deck-editor a.small:hover { background: var(--k-hover); }
+.deck-editor a.small { display: inline-block; text-decoration: none; }
+.deck-toolbar label { display: flex; gap: .3rem; align-items: center; margin: 0; white-space: nowrap; color: var(--pico-muted-color); }
+.deck-toolbar input, .deck-toolbar select { margin: 0; height: 1.7rem; padding: 0 .35rem; font-size: .8rem; }
+.deck-toolbar input[type=number] { width: 4rem; }
+.deck-toolbar select { width: auto; padding-right: 1.6rem; }
+
+/* ---------- three columns: slides, stage, properties ---------- */
+.deck-main { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 19rem; flex: 1; min-height: 0; }
+.deck-slides { border-right: 1px solid var(--k-line); display: flex; flex-direction: column; min-height: 0; }
+#dk-slide-list { list-style: none; margin: 0; padding: .6rem; overflow-y: auto; flex: 1; max-height: calc(100vh - 9rem); }
+#dk-slide-list .thumb {
+  position: relative; margin: 0 0 .6rem; padding: 0; cursor: pointer; list-style: none;
+  border-radius: 4px; outline: 2px solid transparent; outline-offset: 1px;
+}
+#dk-slide-list .thumb canvas { display: block; width: 100%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px var(--k-line); }
+#dk-slide-list .thumb.active { outline-color: var(--pico-primary); }
+#dk-slide-list .thumb.drop { outline-color: var(--k-partial); outline-style: dashed; }
+#dk-slide-list .thumb .n { position: absolute; left: -.1rem; top: -.1rem; font-size: .7rem; padding: 0 .3rem; border-radius: 3px; background: var(--pico-background-color); color: var(--pico-muted-color); }
+#dk-slide-list .thumb em { display: block; font-style: normal; font-size: .7rem; color: var(--pico-muted-color); margin-top: .15rem; }
+.slide-actions { display: flex; flex-wrap: wrap; gap: .25rem; padding: .5rem .6rem; border-top: 1px solid var(--k-line); }
+.slide-actions button { width: auto; margin: 0; padding: .2rem .45rem; font-size: .75rem; background: transparent; color: var(--k-text); border: 1px solid var(--k-line); }
+
+.deck-stage { padding: .9rem; display: flex; flex-direction: column; align-items: center; gap: .6rem; min-width: 0; overflow: auto; }
+#dk-stage { display: block; box-shadow: 0 1px 3px rgba(40, 30, 10, .15), 0 0 0 1px var(--k-line); touch-action: none; outline: none; }
+.deck-notes { width: 100%; max-width: 70rem; }
+.deck-notes label { font-size: .75rem; color: var(--pico-muted-color); margin-bottom: .2rem; }
+.deck-notes textarea { margin: 0; font-size: .88rem; min-height: 3.5rem; resize: vertical; }
+.deck-stage .hint { font-size: .74rem; max-width: 70rem; text-align: center; margin: 0; }
+
+.deck-side { border-left: 1px solid var(--k-line); overflow-y: auto; max-height: calc(100vh - 6rem); display: flex; flex-direction: column; }
+.deck-props, .deck-draft, .deck-suggest { padding: .75rem .9rem; font-size: .84rem; }
+.deck-draft, .deck-suggest { border-top: 1px solid var(--k-line); }
+.deck-props h4 { font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; color: var(--pico-muted-color); margin: 0 0 .6rem; font-weight: 600; }
+.pf-sec { margin: 0 0 .8rem; padding: 0; }
+details.pf-sec > summary { font-size: .78rem; font-weight: 600; color: var(--pico-muted-color); margin-bottom: .4rem; }
+.pf { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: center; gap: .4rem; margin: 0 0 .3rem; font-size: .8rem; }
+.pf > span { color: var(--pico-muted-color); font-variant-numeric: tabular-nums; }
+.pf input, .pf select { margin: 0; height: 1.75rem; padding: 0 .4rem; font-size: .8rem; }
+.pf input[type=color] { padding: .1rem; height: 1.75rem; }
+.pf input.bad { border-color: var(--k-contradicts); }
+.pf-hint { display: block; color: var(--pico-muted-color); font-size: .72rem; line-height: 1.35; margin: -.1rem 0 .45rem 5rem; }
+.pf-text .pf-hint { margin-left: 0; margin-top: .3rem; }
+.pf-title { display: block; font-size: .78rem; font-weight: 600; color: var(--pico-muted-color); margin-bottom: .3rem; }
+.pf-row { display: flex; gap: .3rem; flex-wrap: wrap; margin: .3rem 0; }
+.pf-text { margin-bottom: .8rem; }
+.pf-editor {
+  border: 1px solid var(--pico-form-element-border-color); border-radius: 4px; background: var(--pico-form-element-background-color);
+  min-height: 5.5rem; max-height: 18rem; overflow: auto; font-size: .9rem;
+}
+.pf-editor .cm-editor { min-height: 5.5rem; }
+.pf-editor .cm-content { padding: .4rem .5rem; }
+.pf-editor textarea { border: 0; margin: 0; }
+.pf-warn { border-left: 3px solid var(--k-partial); padding: .3rem .6rem; margin: .6rem 0; background: color-mix(in srgb, var(--k-partial) 8%, transparent); }
+.pf-warn p { margin: 0 0 .3rem; font-size: .8rem; }
+.deck-props .small, .deck-draft .small { font-size: .78rem; }
+.deck-props button.findings { margin-top: .3rem; }
+
+.ds-head { display: flex; justify-content: space-between; align-items: baseline; font-size: .78rem; font-weight: 600; color: var(--pico-muted-color); margin-bottom: .4rem; }
+.deck-draft h5 { font-size: .82rem; margin: .8rem 0 .3rem; font-family: var(--k-serif); }
+.dk-draft-item { display: flex; gap: .4rem; align-items: flex-start; padding: .3rem .4rem; margin: 0 0 .25rem; border-radius: 4px; cursor: grab; font-size: .8rem; line-height: 1.4; }
+.dk-draft-item:hover { background: var(--k-hover); }
+.dk-draft-item span { flex: 1; }
+.dk-draft-item.used span { color: var(--pico-muted-color); }
+.dk-draft-item.used span::before { content: "✓ "; color: var(--k-supports); }
+.dk-draft-item button { flex: none; }
+.deck-suggest .suggest { padding-left: 1rem; }
+.deck-suggest .cite-btn.cited { opacity: .55; }
+
+.deck-dialog { max-width: 30rem; }
+.deck-dialog menu { display: flex; justify-content: flex-end; padding: 0; margin: .8rem 0 0; }
+.deck-dialog menu button { width: auto; }
+ul.dk-pick { list-style: none; padding: 0; max-height: 50vh; overflow-y: auto; }
+ul.dk-pick li { list-style: none; margin: 0 0 .2rem; }
+
+@media (max-width: 1100px) {
+  .deck-main { grid-template-columns: 9rem minmax(0, 1fr); }
+  .deck-side { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--k-line); max-height: none; }
+}

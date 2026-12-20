@@ -1,0 +1,38 @@
+{{define "content"}}
+{{with .Data}}
+<hgroup>
+  <h2>Decks</h2>
+  <p class="muted">Slides that cite papers from your library and move between each other: objects with the same id on the next slide glide into place.</p>
+</hgroup>
+
+<form method="post" action="/decks" class="flow-new" hx-boost="false">
+  <input name="title" placeholder="Title, such as “Lab meeting, 14 January”" autocomplete="off" aria-label="Title of the new deck">
+  <button type="submit">New deck</button>
+</form>
+
+{{if .Decks}}
+<ul class="deck-grid">
+  {{range .Decks}}{{$id := .ID}}
+  <li>
+    <a href="/decks/{{.ID}}" hx-boost="false" class="deck-card">
+      <span class="deck-thumb">{{with .FirstSlide}}<img src="/deck/{{$id}}/{{.}}.png" alt="" loading="lazy" onerror="this.remove()">{{end}}</span>
+      <span class="deck-name">{{.Title}}</span>
+      <small class="muted">{{.Slides}} slide{{if ne .Slides 1}}s{{end}}{{with index $.Data.Docs .DocumentID}} · from <em>{{.}}</em>{{end}} · {{.UpdatedAt}}</small>
+    </a>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="muted">No decks yet. Start one above, or open a draft and press <strong>Make slides</strong>.</p>
+{{end}}
+
+<section class="flow-help">
+  <h4>Import a ryusei scene</h4>
+  <p class="muted">ryusei now lives in kenkyu. A <code>scene.json</code> saved by ryusei opens here as a deck, with its slides, morphs and charts.</p>
+  <form method="post" action="/decks/import" enctype="multipart/form-data" hx-boost="false" class="flow-new">
+    <input type="file" name="scene" accept=".json,application/json" required aria-label="ryusei scene.json">
+    <button type="submit" class="secondary">Import</button>
+  </form>
+</section>
+{{end}}
+{{end}}

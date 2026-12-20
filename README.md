@@ -114,6 +114,19 @@ What is searched:
 - **kenryu.** Flow needs kenryu 0.3 or later installed where kensen runs (`pip install kenryu`), with whatever packages your functions import. kenryu listens on `127.0.0.1:8650` (`--kenryu-port`). If a kenryu is already running there, kensen uses it, with that kenryu's own nodes folder; otherwise kensen starts one the first time a flow is opened or a figure has to be drawn, runs it as `kenryu` (else `python3 -m kenryu`; `--kenryu` or `$KENSEN_KENRYU` to choose the command), and stops it with kensen. Figures already drawn are kept in the library, so opening a document does not start kenryu unless a figure needs drawing.
 - **Export.** **Download .md** writes full `http://127.0.0.1:8406/fig/…` addresses, like images, so Pandoc can fetch the figures while kensen runs. **Export .py** on the canvas writes a flow as a plain Python script that runs without kensen or kenryu.
 
+### Decks: slides that cite and animate
+
+**Decks** (in the sidebar) are presentations kept in the library beside your drafts. They cite papers with the same `[@Smith2020]` keys, and objects with the same id on consecutive slides morph into each other. The morph editor that used to be ryusei now lives here; **Import** on the Decks page reads an old ryusei `scene.json`.
+
+- **Make a deck.** Start an empty one on **Decks**, or use **Make slides** on a draft: you get one slide per `##` heading, and the **Draft** panel lists the draft's cited sentences and figures. Drag one onto a slide and it keeps its citations, or its flow link and pin.
+- **Objects.** Text boxes (Markdown emphasis, `-` bullets, `[@key]` citations), rectangles and circles (one shape, `round` 0 to 1), lines and arrows, pie and bar charts, pictures, figures from a flow, a lone citation, and a reference list.
+- **Morph.** Duplicate a slide (Ctrl+Shift+D) and change things on the copy: same id = morph, an id on one side only = fade. Each object can have its own easing and delay; **Stagger** spreads delays across a selection.
+- **Builds.** Give an object a build step and it appears on that click within the slide; an entrance (fade, draw, grow, rise, count up) says how. Each slide has its own camera, so a slide zoomed onto one panel of a figure flies into it.
+- **Citations.** The deck's reference style (APA, Harvard, Vancouver, NLM) applies to every citation in it. Numeric styles number papers by first appearance across the slides the audience sees; speaker notes are not counted. A reference list shows either its own slide's papers, as a footer, or the whole deck's. Keys not in the library show in the accent colour, and finished sentences get the same suggestions and argument checks as on **Write**.
+- **Present.** **Present** (F5) opens the deck full screen from the current slide. Click, Space or → plays the next step or slide; ← steps back with no animation; the presenter view shows notes and the next slide.
+- **Export.** A single `.html` file that presents offline, animations included; PDF, one page per slide as it ends; MP4 or WebM recorded while it plays; GIF; or the scene as JSON.
+- **In a draft.** `![Slide 3](/deck/4/s7.png)` puts a slide's final look into a document, and it follows the deck as it changes.
+
 ### Seed from a finished document
 
 ```sh
@@ -168,6 +181,8 @@ Search is deterministic, so every result can be explained and reproduced.
 | `count/` | Keyword shares in PubMed abstracts or PMC full text (from kazu) |
 | `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
 | `flow/` | The link to the installed kenryu behind Flows: finds or starts it on port 8650, serves its canvas at `/kenryu/` and asks it to draw figures |
+| `cite/` | Reference styles (APA, Harvard, Vancouver, NLM): in-text citations and reference lists for Write, Word and PDF export, and decks |
+| `ui/static/deck/` | Decks in the browser: `engine.js` (scene, morph, builds, drawing), `editor.js`, `player.js` (presenting), `export.js` (offline .html), `gif.js` |
 
 `store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 
