@@ -10,7 +10,7 @@ import (
 // documents, papers and claims. The page filters it as you type.
 func (u *UI) switcherJSON(w http.ResponseWriter, r *http.Request) {
 	type item struct {
-		Kind  string `json:"kind"` // doc, paper, claim
+		Kind  string `json:"kind"` // doc, deck, paper, claim
 		URL   string `json:"url"`
 		Title string `json:"title"`
 		Sub   string `json:"sub,omitempty"`
@@ -23,6 +23,14 @@ func (u *UI) switcherJSON(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, d := range docs {
 		out = append(out, item{Kind: "doc", URL: "/write/" + itoa(d.ID), Title: d.Title})
+	}
+	decks, err := u.st.Decks()
+	if err != nil {
+		u.fail(w, err)
+		return
+	}
+	for _, d := range decks {
+		out = append(out, item{Kind: "deck", URL: "/decks/" + itoa(d.ID), Title: d.Title, Sub: "deck"})
 	}
 	papers, err := u.st.Papers("", 0)
 	if err != nil {

@@ -98,12 +98,13 @@ const switcher = (() => {
       if (i < 0) return -1;
       s += i === 0 ? 3 : /\W/.test(hay[i - 1]) ? 2 : 1;
     }
-    return s + (it.kind === "doc" ? 1.5 : it.kind === "paper" ? 1 : 0);
+    return s + (it.kind === "doc" || it.kind === "deck" ? 1.5 : it.kind === "paper" ? 1 : 0);
   }
 
   function actions(q) {
     if (!q) return [
       { kind: "action", title: "New document", run: () => newDoc("") },
+      { kind: "action", title: "New deck", run: () => newDoc("", "/decks") },
       { kind: "action", title: "Add a paper", url: "/papers/new" },
       { kind: "action", title: "Add a claim", url: "/claims/new" },
     ];
@@ -111,12 +112,16 @@ const switcher = (() => {
     const out = [{ kind: "action", title: `Search claims for “${q}”`, url: "/?q=" + enc }];
     if (/^(10\.\d{4,}\/|https?:\/\/|doi:|pmid:|arxiv:)/i.test(q)) out.push({ kind: "action", title: "Add the paper at this link", url: "/papers/new?link=" + enc });
     out.push({ kind: "action", title: `New document “${q}”`, run: () => newDoc(q) });
+    out.push({ kind: "action", title: `New deck “${q}”`, run: () => newDoc(q, "/decks") });
+    const docMatch = location.pathname.match(/^\/write\/(\d+)$/);
+    if (docMatch) out.push({ kind: "action", title: "Make slides from this draft", run: () => newDoc("", "/decks", docMatch[1]) });
     out.push({ kind: "action", title: "Add this as a claim", url: "/claims/new?text=" + enc });
     return out;
   }
 
-  function newDoc(title) {
-    const f = Object.assign(document.createElement("form"), { method: "post", action: "/write" });
+  function newDoc(title, action = "/write", from = "") {
+    const f = Object.assign(document.createElement("form"), { method: "post", action });
+    if (from) f.append(Object.assign(document.createElement("input"), { type: "hidden", name: "from", value: from }));
     f.setAttribute("hx-boost", "false");
     f.append(Object.assign(document.createElement("input"), { type: "hidden", name: "title", value: title }));
     document.body.append(f);
@@ -131,7 +136,7 @@ const switcher = (() => {
       found = items.map((it) => [score(it, words), it]).filter(([s]) => s >= 0)
         .sort((a, b) => b[0] - a[0]).map(([, it]) => it);
     } else {
-      found = items.filter((it) => it.kind === "doc");
+      found = items.filter((it) => it.kind === "doc" || it.kind === "deck");
     }
     const acts = actions(q);
     shown = words.length ? [...found.slice(0, 40), ...acts] : [...found.slice(0, 12), ...acts];

@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -18,6 +19,33 @@ type Deck struct {
 	DocumentID int64 // 0 when the deck is not linked to a draft
 	CreatedAt  string
 	UpdatedAt  string
+}
+
+// SlideIDs lists the deck's slide ids in order; a scene that has never
+// been saved by the editor has none.
+func (d Deck) SlideIDs() []string {
+	var s struct {
+		Slides []struct {
+			ID string `json:"id"`
+		} `json:"slides"`
+	}
+	json.Unmarshal([]byte(d.Scene), &s)
+	out := make([]string, 0, len(s.Slides))
+	for _, sl := range s.Slides {
+		out = append(out, sl.ID)
+	}
+	return out
+}
+
+// Slides counts the deck's slides.
+func (d Deck) Slides() int { return len(d.SlideIDs()) }
+
+// FirstSlide is the first slide's id, for a thumbnail, or "".
+func (d Deck) FirstSlide() string {
+	if ids := d.SlideIDs(); len(ids) > 0 {
+		return ids[0]
+	}
+	return ""
 }
 
 // DeckFrame is one slide's final look, as a PNG.

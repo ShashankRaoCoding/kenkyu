@@ -1,0 +1,101 @@
+{{define "actions"}}
+<input class="deck-title" id="deck-title" value="{{.Data.Deck.Title}}" aria-label="Deck title" autocomplete="off" spellcheck="false">
+<label class="tb-select" title="Reference style for every citation in the deck">
+  <span class="sr-only">Reference style</span>
+  <select id="deck-style">
+    {{range .Data.Styles}}<option value="{{.Key}}"{{if eq .Key $.Data.Deck.Style}} selected{{end}}>{{.Name}}</option>{{end}}
+  </select>
+</label>
+<span class="deck-status muted" id="deck-status" role="status"></span>
+<a class="tb-btn primary" id="deck-present" href="/decks/{{.Data.Deck.ID}}/present" target="_blank" title="Present full screen from the current slide (F5)">Present</a>
+<details class="tb-menu">
+  <summary class="tb-btn">Export</summary>
+  <div class="tb-menu-list">
+    <button type="button" data-export="html" title="One file that presents offline, animations included">Presentation (.html)</button>
+    <a href="/decks/{{.Data.Deck.ID}}/export.pdf" data-export="pdf" title="One page per slide, as it ends">PDF</a>
+    <button type="button" data-export="mp4" title="Plays the deck and records it (Chrome, Edge, Safari)">Video (.mp4)</button>
+    <button type="button" data-export="webm" title="Plays the deck and records it">Video (.webm)</button>
+    <button type="button" data-export="gif" title="640 × 360, 20 frames a second">GIF</button>
+    <button type="button" data-export="json" title="The deck's scene, for backup or another kenkyu">Scene (.json)</button>
+  </div>
+</details>
+<form method="post" action="/decks/{{.Data.Deck.ID}}/delete" onsubmit="return confirm('Delete this deck? This cannot be undone.')" hx-boost="false">
+  <button type="submit" class="tb-btn danger" title="Delete this deck">Delete</button>
+</form>
+{{end}}
+
+{{define "content"}}
+<script type="application/json" id="deck-boot">{{.Data.JSON}}</script>
+<link rel="stylesheet" href="/static/deck/deck.css">
+<div class="deck-editor" id="deck-editor">
+  <div class="deck-toolbar" role="toolbar" aria-label="Deck tools">
+    <div class="group" aria-label="Add">
+      <button type="button" data-add="textbox" title="Text box: Markdown emphasis, - bullets, # heading line, [@key] citations">Text</button>
+      <button type="button" data-add="rect" title="Rectangle (round 1 turns it into a circle)">Box</button>
+      <button type="button" data-add="circle">Circle</button>
+      <button type="button" data-add="line" title="Line or arrow; Draw in animates it">Arrow</button>
+      <button type="button" data-add="pie">Pie</button>
+      <button type="button" data-add="bar">Bars</button>
+      <button type="button" data-add="image" title="A picture from your computer">Image</button>
+      <button type="button" data-add="figure" title="A figure from a flow, linked to its analysis">Figure</button>
+      <button type="button" data-add="cite" title="A citation on its own, such as a figure's source">Citation</button>
+      <button type="button" data-add="refs" title="Reference list: this slide's citations or the whole deck's">References</button>
+    </div>
+    <div class="group">
+      <button type="button" id="dk-front" title="Bring to front">Front</button>
+      <button type="button" id="dk-back" title="Send to back">Back</button>
+      <button type="button" id="dk-stagger" title="Stagger the selected objects: each starts a little after the last, left to right">Stagger</button>
+      <button type="button" id="dk-del" title="Delete (Del)">Delete</button>
+    </div>
+    <div class="group timing" aria-label="This slide">
+      <label title="How the slide moves on when presenting">Next on
+        <select id="dk-advance"><option value="click">click</option><option value="auto">timer</option></select></label>
+      <label title="How long the slide stays before moving on (timer slides, preview and video)">Hold <input id="dk-hold" type="number" min="0" step="0.1"> s</label>
+      <label title="Time to morph into the next slide">Morph <input id="dk-trans" type="number" min="0.1" step="0.1"> s</label>
+      <label title="Time for each build step on this slide">Step <input id="dk-steptime" type="number" min="0.05" step="0.05"> s</label>
+    </div>
+    <div class="group right">
+      <label title="Look of the whole deck">Theme
+        <select id="dk-theme"><option value="paper">Paper</option><option value="night">Night</option></select></label>
+      <button type="button" id="dk-play" title="Preview the deck from this slide (Space)">Preview</button>
+      {{if .Data.Deck.DocumentID}}<button type="button" id="dk-draft-toggle" title="Show the draft this deck came from: drag its cited sentences and figures onto a slide">Draft</button>{{end}}
+    </div>
+  </div>
+
+  <div class="deck-main">
+    <aside class="deck-slides" aria-label="Slides">
+      <ol id="dk-slide-list"></ol>
+      <div class="slide-actions">
+        <button type="button" id="dk-dup-slide" title="Duplicate slide: same ids, so objects morph (Ctrl+Shift+D)">Duplicate</button>
+        <button type="button" id="dk-new-slide" title="Empty slide after this one">Empty</button>
+        <button type="button" id="dk-del-slide" title="Delete this slide">Delete</button>
+      </div>
+    </aside>
+
+    <section class="deck-stage" id="dk-stage-wrap">
+      <canvas id="dk-stage" width="1280" height="720" tabindex="0" aria-label="Slide"></canvas>
+      <div class="deck-notes">
+        <label for="dk-notes">Speaker notes</label>
+        <textarea id="dk-notes" rows="3" placeholder="Shown only in the presenter view. Citations here are not numbered."></textarea>
+      </div>
+      <p class="hint muted">Same <b>id</b> on the next slide = morph. <kbd>Shift</kbd>-click or drag a box to select several · <kbd>Ctrl D</kbd> duplicate · <kbd>Ctrl ⇧ D</kbd> duplicate slide · <kbd>Ctrl C</kbd>/<kbd>V</kbd> copy to another slide · <kbd>Alt</kbd> resize from centre · <kbd>Shift</kbd> keep ratio or snap 15° · <kbd>Space</kbd> preview</p>
+    </section>
+
+    <aside class="deck-side">
+      <div class="deck-props" id="dk-props"></div>
+      <div class="deck-draft" id="dk-draft" hidden></div>
+      <div class="deck-suggest" id="dk-suggest" hidden></div>
+    </aside>
+  </div>
+  <input type="file" id="dk-image-file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
+  <dialog id="dk-figure-dialog" class="deck-dialog">
+    <form method="dialog">
+      <h4>Figure from a flow</h4>
+      <div id="dk-figure-body"><p class="muted">Loading flows…</p></div>
+      <menu><button value="cancel" class="secondary">Cancel</button></menu>
+    </form>
+  </dialog>
+</div>
+<script src="/static/editor.js"></script>
+<script type="module" src="/static/deck/editor.js"></script>
+{{end}}
