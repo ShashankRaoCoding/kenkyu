@@ -129,3 +129,29 @@ CREATE TABLE IF NOT EXISTS flow_figures (
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (flow_id, version, node)
 );
+
+-- Decks: presentations drawn and animated in the browser. scene is the deck
+-- editor's JSON (slides of objects; objects with the same id on consecutive
+-- slides morph). style is a reference style key from cite/. document_id
+-- links a deck made from a draft; deleting the draft keeps the deck.
+CREATE TABLE IF NOT EXISTS decks (
+    id          INTEGER PRIMARY KEY,
+    title       TEXT NOT NULL DEFAULT '',
+    scene       TEXT NOT NULL DEFAULT '',
+    style       TEXT NOT NULL DEFAULT 'apa',
+    document_id INTEGER REFERENCES documents(id) ON DELETE SET NULL,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Each slide's final look as a PNG, drawn by the browser when the deck is
+-- saved. slide is the slide's stable id, not its position; hash says what
+-- the picture shows, so unchanged slides are not sent again. Used for
+-- thumbnails, PDF export and slides shown in drafts (/deck/{id}/{slide}.png).
+CREATE TABLE IF NOT EXISTS deck_frames (
+    deck_id INTEGER NOT NULL REFERENCES decks(id) ON DELETE CASCADE,
+    slide   TEXT NOT NULL,
+    hash    TEXT NOT NULL,
+    png     BLOB NOT NULL,
+    PRIMARY KEY (deck_id, slide)
+);
