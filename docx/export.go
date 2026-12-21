@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kenkyu/cite"
+	"github.com/ShashankRaoCoding/kenrei/cite"
 )
 
 // Reference contains the library fields needed to format an APA reference.

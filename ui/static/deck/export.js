@@ -2,7 +2,7 @@
 // browser, animations included: the engine and the player are inlined, the
 // citations are already formatted, and every picture becomes a data URL.
 //
-// The file needs nothing from kenkyu, so it can be emailed, put on a USB
+// The file needs nothing from kenrei, so it can be emailed, put on a USB
 // stick for a conference laptop, or opened years later.
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -52,7 +52,7 @@ export async function buildHTML({ title, scene, groups, rendered }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="kenkyu">
+<meta name="generator" content="kenrei">
 <title>${esc(title)}</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }

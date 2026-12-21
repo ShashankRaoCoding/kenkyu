@@ -9,7 +9,7 @@ import (
 	"unicode"
 )
 
-// Meta is what a lookup found. Authors use kenkyu's stored form,
+// Meta is what a lookup found. Authors use kenrei's stored form,
 // "Family, Given; Family, Given", the same as a BibTeX import.
 type Meta struct {
 	DOI     string

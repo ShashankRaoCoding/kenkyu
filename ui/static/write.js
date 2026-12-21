@@ -5,7 +5,7 @@
   const papers = new Map(); // citekey -> paper
   const $ = (id) => document.getElementById(id);
   const titleEl = $("doc-title"), stateEl = $("save-state"), sugEl = $("suggestions");
-  const K = window.KensenEditor;
+  const K = window.KenreiEditor;
 
   // ---------- saving ----------
   let dirty = false, saveTimer = null, saving = false;
@@ -26,7 +26,7 @@
       if (dirty) scheduleSave();
     } catch (e) {
       dirty = true;
-      stateEl.textContent = "Not saved: is kenkyu still running?";
+      stateEl.textContent = "Not saved: is kenrei still running?";
       saveTimer = setTimeout(save, 5000);
     } finally {
       saving = false;
@@ -43,7 +43,7 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); });
   titleEl.addEventListener("input", () => {
     const t = titleEl.value || "Untitled";
-    document.title = t + " · kenkyu";
+    document.title = t + " · kenrei";
     const crumb = document.querySelector("[data-crumb-title]");
     if (crumb) crumb.textContent = t;
     const link = document.querySelector(`.sb-docs a[href="/write/${data.id}"]`);
@@ -125,7 +125,7 @@
       const res = await fetch("/write/suggest", { method: "POST", body });
       const html = await res.text();
       if (seq === sugSeq) sugEl.innerHTML = html;
-    } catch { /* kenkyu stopped; the save indicator says so */ }
+    } catch { /* kenrei stopped; the save indicator says so */ }
   }
   sugEl.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-cite]");
@@ -205,7 +205,7 @@
   if (!data.body) ed.view.focus();
 
   // ---------- the Flow panel ----------
-  // A flow's canvas (kenryu, served by kenkyu at /kenryu/) in a frame beside
+  // A flow's canvas (kenryu, served by kenrei at /kenryu/) in a frame beside
   // the document. It opens for one figure (to pin it, unpin it or see where
   // it comes from) or to add a figure, and closes again.
   const flowPanel = (() => {
@@ -225,7 +225,7 @@
     let redrawTimer = null, flushes = 0;
     const waiting = new Map(); // flush id -> resolve
 
-    try { const w = localStorage.getItem("kenkyu-flow-width"); if (w) root.style.setProperty("--fp-w", w); } catch {}
+    try { const w = localStorage.getItem("kenrei-flow-width"); if (w) root.style.setProperty("--fp-w", w); } catch {}
 
     function show() {
       panel.hidden = false;
@@ -443,7 +443,7 @@
         grip.removeEventListener("pointermove", move);
         grip.classList.remove("dragging");
         root.classList.remove("fp-dragging");
-        try { localStorage.setItem("kenkyu-flow-width", getComputedStyle(root).getPropertyValue("--fp-w").trim()); } catch {}
+        try { localStorage.setItem("kenrei-flow-width", getComputedStyle(root).getPropertyValue("--fp-w").trim()); } catch {}
       };
       grip.addEventListener("pointermove", move);
       grip.addEventListener("pointerup", up, { once: true });

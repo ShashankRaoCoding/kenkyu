@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	td "github.com/ShashankRaoCoding/kenkyu/internal/testdocx"
+	td "github.com/ShashankRaoCoding/kenrei/internal/testdocx"
 )
 
 func extract(t *testing.T, paras ...string) []Sentence {

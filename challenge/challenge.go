@@ -16,8 +16,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kenkyu/lookup"
-	"github.com/ShashankRaoCoding/kenkyu/search"
+	"github.com/ShashankRaoCoding/kenrei/lookup"
+	"github.com/ShashankRaoCoding/kenrei/search"
 )
 
 // MaxTerms caps the claim words sent to PubMed. Longer claims are cut to

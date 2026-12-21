@@ -25,7 +25,7 @@ func WriteImagePages(w io.Writer, title string, pictures [][]byte, pageW, pageH 
 	// contents, image.
 	add(nil) // catalog, filled in below
 	add(nil) // pages
-	add([]byte(fmt.Sprintf("<< /Title %s /Producer (kenkyu) >>", pdfString(title))))
+	add([]byte(fmt.Sprintf("<< /Title %s /Producer (kenrei) >>", pdfString(title))))
 	var kids []int
 	for i, pic := range pictures {
 		img, _, err := image.Decode(bytes.NewReader(pic))

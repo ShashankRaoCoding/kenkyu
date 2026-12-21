@@ -27,7 +27,7 @@ player = new Player(document.getElementById("pr-canvas"), renderer, {
   onChange: p => {
     count.textContent = p.stepLabel;
     notes?.(p);
-    try { localStorage.setItem("kenkyu-deck-" + boot.id + "-slide", String(p.slideIndex)); } catch {}
+    try { localStorage.setItem("kenrei-deck-" + boot.id + "-slide", String(p.slideIndex)); } catch {}
   },
 });
 player.bind();

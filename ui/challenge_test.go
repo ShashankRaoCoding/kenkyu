@@ -7,12 +7,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kenkyu/challenge"
-	"github.com/ShashankRaoCoding/kenkyu/lookup"
-	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenrei/challenge"
+	"github.com/ShashankRaoCoding/kenrei/lookup"
+	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
-// The templates parse when kenkyu starts; this renders the new partials so
+// The templates parse when kenrei starts; this renders the new partials so
 // a mistake in them fails here rather than in the browser.
 func TestChallengeTemplates(t *testing.T) {
 	u, err := New(nil, log.New(io.Discard, "", 0))

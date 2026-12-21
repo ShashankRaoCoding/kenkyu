@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kenkyu/bib"
-	"github.com/ShashankRaoCoding/kenkyu/eval"
-	td "github.com/ShashankRaoCoding/kenkyu/internal/testdocx"
-	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenrei/bib"
+	"github.com/ShashankRaoCoding/kenrei/eval"
+	td "github.com/ShashankRaoCoding/kenrei/internal/testdocx"
+	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
 const library = `

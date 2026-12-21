@@ -1,7 +1,7 @@
 // Deck engine: draws slides on a canvas and animates between them.
 //
 // It began as ryusei (流星), a Morph-style animation editor, and now lives in
-// kenkyu. A deck is a list of slides; a slide is a list of objects with ids.
+// kenrei. A deck is a list of slides; a slide is a list of objects with ids.
 // Between two keyframes, objects with the same id interpolate; the rest fade
 // (or enter and leave with their own effect).
 //

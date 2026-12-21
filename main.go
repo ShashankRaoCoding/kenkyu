@@ -1,4 +1,4 @@
-// kensen is a local, LLM-free claim library: annotate papers with the
+// kenrei is a local, LLM-free claim library: annotate papers with the
 // claims they support, then search those claims while writing.
 package main
 
@@ -18,42 +18,68 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ShashankRaoCoding/kenkyu/bib"
-	"github.com/ShashankRaoCoding/kenkyu/challenge"
-	"github.com/ShashankRaoCoding/kenkyu/count"
-	"github.com/ShashankRaoCoding/kenkyu/eval"
-	"github.com/ShashankRaoCoding/kenkyu/flow"
-	"github.com/ShashankRaoCoding/kenkyu/lookup"
-	"github.com/ShashankRaoCoding/kenkyu/pubmed"
-	"github.com/ShashankRaoCoding/kenkyu/search"
-	"github.com/ShashankRaoCoding/kenkyu/seed"
-	"github.com/ShashankRaoCoding/kenkyu/server"
-	"github.com/ShashankRaoCoding/kenkyu/store"
-	"github.com/ShashankRaoCoding/kenkyu/ui"
+	"github.com/ShashankRaoCoding/kenrei/bib"
+	"github.com/ShashankRaoCoding/kenrei/challenge"
+	"github.com/ShashankRaoCoding/kenrei/count"
+	"github.com/ShashankRaoCoding/kenrei/eval"
+	"github.com/ShashankRaoCoding/kenrei/flow"
+	"github.com/ShashankRaoCoding/kenrei/lookup"
+	"github.com/ShashankRaoCoding/kenrei/pubmed"
+	"github.com/ShashankRaoCoding/kenrei/search"
+	"github.com/ShashankRaoCoding/kenrei/seed"
+	"github.com/ShashankRaoCoding/kenrei/server"
+	"github.com/ShashankRaoCoding/kenrei/store"
+	"github.com/ShashankRaoCoding/kenrei/ui"
 )
 
-const usage = `kensen — write the sentence, find the citation.
+const usage = `kenrei — write the sentence, find the citation.
 
 Usage:
-  kensen [--db FILE] [--addr HOST:PORT] [--open]
+  kenrei [--db FILE] [--addr HOST:PORT] [--open]
          [--nodes DIR] [--kenryu CMD] [--kenryu-port 8650]
 
-The library is one SQLite file: --db, else $KENSEN_DB, else ./kensen.db.
-Kensen has no CLI commands; all library workflows run in the browser.
+The library is one SQLite file: --db, else $KENREI_DB, else ./kenrei.db.
+Kenrei has no CLI commands; all library workflows run in the browser.
 `
 
 func main() {
 	log.SetFlags(0)
 	if err := serve(os.Args[1:]); err != nil {
-		log.Fatal("kensen: ", err)
+		log.Fatal("kenrei: ", err)
 	}
 }
 
 func defaultDB() string {
-	if p := os.Getenv("KENSEN_DB"); p != "" {
+	if p := getenv("KENREI_DB", "KENSEN_DB"); p != "" {
 		return p
 	}
-	return "kensen.db"
+	return existingOr("kenrei.db", "kensen.db", "kenkyu.db")
+}
+
+// getenv returns the first of the named variables that is set. kenrei was
+// called kensen, so the old KENSEN_ names are read after the new ones.
+func getenv(names ...string) string {
+	for _, n := range names {
+		if v := os.Getenv(n); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
+// existingOr returns path unless it is missing and one of the paths it
+// replaced (from before the rename to kenrei) exists, so an existing library
+// or nodes folder keeps being used.
+func existingOr(path string, old ...string) string {
+	if _, err := os.Stat(path); err == nil {
+		return path
+	}
+	for _, o := range old {
+		if _, err := os.Stat(o); err == nil {
+			return o
+		}
+	}
+	return path
 }
 
 // flags returns a FlagSet with --db, accepting flags before or after
@@ -90,18 +116,19 @@ func serve(args []string) error {
 	fs, db := flags("serve")
 	addr := fs.String("addr", "127.0.0.1:8406", "listen address (use 127.0.0.1:0 for any free port)")
 	openBrowser := fs.Bool("open", true, "open the UI in a browser")
-	nodes := fs.String("nodes", "", "folder of Python functions for Flow (default: $KENSEN_NODES, else kensen-nodes beside the library)")
-	kenryuCmd := fs.String("kenryu", "", "command that runs kenryu (default: $KENSEN_KENRYU, else kenryu, else python3 -m kenryu)")
+	nodes := fs.String("nodes", "", "folder of Python functions for Flow (default: $KENREI_NODES, else kenrei-nodes beside the library)")
+	kenryuCmd := fs.String("kenryu", "", "command that runs kenryu (default: $KENREI_KENRYU, else kenryu, else python3 -m kenryu)")
 	kenryuPort := fs.Int("kenryu-port", flow.DefaultPort, "port kenryu listens on; a kenryu already there is used")
 	pos := parse(fs, args)
 	if len(pos) > 0 {
-		return fmt.Errorf("unexpected argument %q: Kensen has no CLI commands", pos[0])
+		return fmt.Errorf("unexpected argument %q: Kenrei has no CLI commands", pos[0])
 	}
 	if *nodes == "" {
-		*nodes = os.Getenv("KENSEN_NODES")
+		*nodes = getenv("KENREI_NODES", "KENSEN_NODES")
 	}
 	if *nodes == "" {
-		*nodes = filepath.Join(filepath.Dir(*db), "kensen-nodes")
+		dir := filepath.Dir(*db)
+		*nodes = existingOr(filepath.Join(dir, "kenrei-nodes"), filepath.Join(dir, "kensen-nodes"))
 	}
 	if abs, err := filepath.Abs(*nodes); err == nil {
 		*nodes = abs
@@ -124,14 +151,14 @@ func serve(args []string) error {
 		return err
 	}
 
-	// Flow: the installed kenryu, on its own port. kensen uses a kenryu
+	// Flow: the installed kenryu, on its own port. kenrei uses a kenryu
 	// already running there, or starts one the first time a flow or a
 	// figure needs it and stops it on exit.
 	rt := &flow.Runtime{Command: *kenryuCmd, Port: *kenryuPort, Nodes: *nodes, Logger: s.Logger}
 	defer rt.Stop()
 	u.UseFlow(rt)
 	u.Routes(s)
-	s.Logger.Printf("kensen: library %s, open %s", *db, s.URL())
+	s.Logger.Printf("kenrei: library %s, open %s", *db, s.URL())
 	if *openBrowser {
 		openURL(s.URL())
 	}
@@ -255,7 +282,7 @@ func addOne(st *store.Store, res *lookup.Resolver, link, key string, dry bool) e
 
 func seedCmd(args []string) error {
 	fs, db := flags("seed")
-	key := fs.String("key", "", "write an answer-key TSV (for kensen eval) to this file")
+	key := fs.String("key", "", "write an answer-key TSV (for kenrei eval) to this file")
 	dry := fs.Bool("dry-run", false, "report what would be added without writing")
 	verbose := fs.Bool("v", false, "list every cited sentence and how it matched")
 	files := parse(fs, args)
@@ -268,7 +295,7 @@ func seedCmd(args []string) error {
 	}
 	defer st.Close()
 	if n, _, _, _ := st.Counts(); n == 0 {
-		return fmt.Errorf("seed: the library has no papers; run `kensen import` with the document's .bib first")
+		return fmt.Errorf("seed: the library has no papers; run `kenrei import` with the document's .bib first")
 	}
 	rep, err := seed.Seed(st, files[0], *dry)
 	if err != nil {
@@ -302,7 +329,7 @@ func seedCmd(args []string) error {
 		if err := seed.WriteAnswerKey(f, rep); err != nil {
 			return err
 		}
-		fmt.Printf("answer key written to %s: fill in the 'rewrite' column for ~30 rows, then run `kensen eval %s`\n", *key, *key)
+		fmt.Printf("answer key written to %s: fill in the 'rewrite' column for ~30 rows, then run `kenrei eval %s`\n", *key, *key)
 	}
 	return nil
 }
@@ -420,7 +447,7 @@ func challengeCmd(args []string) error {
 			fmt.Printf("   %s\n", challenge.EvidenceANSI(r.Evidence))
 		}
 	}
-	fmt.Printf("\nAdd one with: kensen add <PMID>\n")
+	fmt.Printf("\nAdd one with: kenrei add <PMID>\n")
 	return nil
 }
 
@@ -429,9 +456,9 @@ type listFlag []string
 func (l *listFlag) String() string     { return strings.Join(*l, ", ") }
 func (l *listFlag) Set(v string) error { *l = append(*l, v); return nil }
 
-const countUsage = `kensen count: what share of the papers for a PubMed query mention each keyword
+const countUsage = `kenrei count: what share of the papers for a PubMed query mention each keyword
 
-  kensen count -q '(Drosophila AND "muscular dystrophy") NOT review' -k RNAi -k 'screen*' -k 're:CRISPR|Cas9'
+  kenrei count -q '(Drosophila AND "muscular dystrophy") NOT review' -k RNAi -k 'screen*' -k 're:CRISPR|Cas9'
 
 Keywords are case-insensitive and match whole words:
   RNAi               a word or phrase

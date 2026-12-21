@@ -19,8 +19,8 @@ document.addEventListener("click", async (ev) => {
 });
 
 
-// The "+ kenkyu" bookmarklet link is meant to be dragged to the bookmarks
-// bar; clicking it on kenkyu's own page would do nothing useful.
+// The "+ kenrei" bookmarklet link is meant to be dragged to the bookmarks
+// bar; clicking it on kenrei's own page would do nothing useful.
 document.addEventListener("click", (ev) => {
   const a = ev.target.closest("[data-bookmarklet]");
   if (!a) return;
@@ -31,8 +31,9 @@ document.addEventListener("click", (ev) => {
 
 // ---------- remembered settings ----------
 const store = {
-  get: (k) => { try { return localStorage.getItem("kenkyu-" + k); } catch { return null; } },
-  set: (k, v) => { try { v == null ? localStorage.removeItem("kenkyu-" + k) : localStorage.setItem("kenkyu-" + k, v); } catch {} },
+  // "kenkyu-" keys are from before the rename to kenrei, read until they're next saved.
+  get: (k) => { try { return localStorage.getItem("kenrei-" + k) ?? localStorage.getItem("kenkyu-" + k); } catch { return null; } },
+  set: (k, v) => { try { v == null ? localStorage.removeItem("kenrei-" + k) : localStorage.setItem("kenrei-" + k, v); } catch {} },
 };
 const root = document.documentElement;
 

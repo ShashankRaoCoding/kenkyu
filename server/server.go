@@ -1,4 +1,4 @@
-// Package server is Kensen's thin layer over kumo's HTTP server.
+// Package server is Kenrei's thin layer over kumo's HTTP server.
 package server
 
 import (
@@ -12,7 +12,7 @@ import (
 type Server = kumo.Server
 
 // New listens on addr. Use "127.0.0.1:0" for any free port. The library
-// file is not kumo's business: kenkyu opens it itself, see store.Open.
+// file is not kumo's business: kenrei opens it itself, see store.Open.
 func New(addr string) (*Server, error) {
 	return kumo.New(addr)
 }

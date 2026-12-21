@@ -1,4 +1,4 @@
--- kenkyu library schema. Claims and papers are many-to-many; every link has a type.
+-- kenrei library schema. Claims and papers are many-to-many; every link has a type.
 
 CREATE TABLE IF NOT EXISTS papers (
     id       INTEGER PRIMARY KEY,
@@ -69,7 +69,7 @@ CREATE TABLE IF NOT EXISTS images (
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Keyword counts run from the Count page (kenkyu count in the browser).
+-- Keyword counts run from the Count page (kenrei count in the browser).
 -- summary is JSON (totals and one ratio per keyword); papers is JSON (each
 -- paper's PubMed details and which keywords it mentions). Abstracts are
 -- not kept.

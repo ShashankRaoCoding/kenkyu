@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	td "github.com/ShashankRaoCoding/kenkyu/internal/testdocx"
+	td "github.com/ShashankRaoCoding/kenrei/internal/testdocx"
 )
 
 // library resolves the works these tests cite: Pratapa 2020 by DOI, Smith

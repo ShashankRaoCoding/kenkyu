@@ -10,12 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ShashankRaoCoding/kenkyu/count"
-	"github.com/ShashankRaoCoding/kenkyu/pubmed"
-	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenrei/count"
+	"github.com/ShashankRaoCoding/kenrei/pubmed"
+	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
-// The Count page: kenkyu count in the browser. A count reads PubMed for
+// The Count page: kenrei count in the browser. A count reads PubMed for
 // minutes, so it runs in the background and the page follows its progress.
 // Finished counts are kept in the library, without abstracts, so their
 // papers can be added later.
@@ -353,7 +353,7 @@ func (u *UI) deleteCount(w http.ResponseWriter, r *http.Request) {
 	redirect(w, r, withFlash("/count", fmt.Sprintf("Deleted count #%d.", id)))
 }
 
-// countCSV downloads a finished count as kenkyu count writes it. Abstracts
+// countCSV downloads a finished count as kenrei count writes it. Abstracts
 // are not kept, so the per-paper file has an empty abstract column.
 func (u *UI) countCSV(w http.ResponseWriter, r *http.Request) {
 	run, ok := u.countRunFromPath(w, r)

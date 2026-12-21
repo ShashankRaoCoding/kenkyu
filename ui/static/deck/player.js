@@ -145,7 +145,7 @@ export class Player {
 // notesWindow opens (or reuses) a small window showing the current slide's
 // speaker notes, the next slide's number and a clock.
 export function notesWindow(player) {
-  const w = window.open("", "kenkyu-notes", "width=520,height=420");
+  const w = window.open("", "kenrei-notes", "width=520,height=420");
   if (!w) return null;
   w.document.title = "Speaker notes";
   w.document.body.innerHTML = `<style>

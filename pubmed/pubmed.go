@@ -1,4 +1,4 @@
-// Package pubmed is kenkyu's one client for NCBI E-utilities: searching
+// Package pubmed is kenrei's one client for NCBI E-utilities: searching
 // PubMed and reading its records. Every tool that asks NCBI goes through
 // it, so they share NCBI's rate limit (3 requests a second, or 10 with an
 // API key) instead of each keeping its own.
@@ -27,7 +27,7 @@ import (
 const DefaultBase = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 
 const (
-	defaultUA = "kenkyu (https://github.com/ShashankRaoCoding/kenkyu)"
+	defaultUA = "kenrei (https://github.com/ShashankRaoCoding/kenrei)"
 	maxBody   = 64 << 20
 	// MaxSearch is the most PMIDs one ESearch returns.
 	MaxSearch  = 10000
@@ -38,7 +38,7 @@ const (
 // $NCBI_API_KEY and $NCBI_EMAIL, which NCBI asks heavy users to set.
 type Client struct {
 	HTTP      *http.Client
-	Base      string // default $KENSEN_EUTILS_BASE, else DefaultBase
+	Base      string // default $KENREI_EUTILS_BASE, else DefaultBase
 	APIKey    string // default $NCBI_API_KEY
 	Email     string // default $NCBI_EMAIL
 	UserAgent string
@@ -49,7 +49,7 @@ func (c *Client) base() string {
 	if c.Base != "" {
 		return c.Base
 	}
-	if b := os.Getenv("KENSEN_EUTILS_BASE"); b != "" { // for testing against a local server
+	if b := os.Getenv("KENREI_EUTILS_BASE"); b != "" { // for testing against a local server
 		return b
 	}
 	return DefaultBase
@@ -67,7 +67,7 @@ func (c *Client) Params(v url.Values) url.Values {
 	if v == nil {
 		v = url.Values{}
 	}
-	v.Set("tool", "kenkyu")
+	v.Set("tool", "kenrei")
 	email := c.Email
 	if email == "" {
 		email = os.Getenv("NCBI_EMAIL")

@@ -3,7 +3,7 @@ import unittest
 import urllib.error
 from unittest.mock import MagicMock, patch
 
-from kensen import _launcher
+from kenrei import _launcher
 
 
 class FetchTests(unittest.TestCase):
@@ -128,7 +128,7 @@ class InterpreterFlagTests(unittest.TestCase):
 
     def test_child_env_puts_the_interpreter_folder_first_on_path(self):
         env = _launcher.child_env("/d/venv/bin/python", {"PATH": "/usr/bin"})
-        self.assertEqual(env["KENSEN_PYTHON"], "/d/venv/bin/python")
+        self.assertEqual(env["KENREI_PYTHON"], "/d/venv/bin/python")
         self.assertEqual(env["PATH"].split(_launcher.os.pathsep)[0], "/d/venv/bin")
         self.assertTrue(env["PATH"].endswith("/usr/bin"))
 
@@ -139,8 +139,8 @@ class InterpreterFlagTests(unittest.TestCase):
 class NamingTests(unittest.TestCase):
     def test_asset_name_and_home(self):
         with patch.object(_launcher, "TAG", "v1.2.3"):
-            self.assertTrue(_launcher.asset_name().startswith("kensen_v1.2.3_"))
-        with patch.dict(_launcher.os.environ, {"KENSEN_HOME": "/h", "KENSEN_HOME": "/h"}):
+            self.assertTrue(_launcher.asset_name().startswith("kenrei_v1.2.3_"))
+        with patch.dict(_launcher.os.environ, {"KENREI_HOME": "/h", "KENREI_HOME": "/h"}):
             self.assertEqual(str(_launcher.bin_dir()), "/h/bin".replace("/", _launcher.os.sep))
 
 

@@ -17,11 +17,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kenkyu/server"
-	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenrei/server"
+	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
-// deckServer is kenkyu without Flow, with two papers in the library.
+// deckServer is kenrei without Flow, with two papers in the library.
 func deckServer(t *testing.T) (*httptest.Server, *store.Store) {
 	t.Helper()
 	st, err := store.Open(filepath.Join(t.TempDir(), "lib.db"))

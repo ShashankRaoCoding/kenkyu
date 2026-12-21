@@ -50,13 +50,13 @@ jobs:
         run: |
           ext=""; [ "$GOOS" = windows ] && ext=".exe"
           version="${GITHUB_REF_NAME//\//-}"
-          # A bare binary per target, e.g. kenkyu_v0.1.2_windows_amd64.exe
+          # A bare binary per target, e.g. kenrei_v0.1.2_windows_amd64.exe
           mkdir -p dist
-          go build -trimpath -ldflags="-s -w -X main.version=${version}" -o "dist/kenkyu_${version}_${GOOS}_${GOARCH}${ext}" .
+          go build -trimpath -ldflags="-s -w -X main.version=${version}" -o "dist/kenrei_${version}_${GOOS}_${GOARCH}${ext}" .
 
       # The bundle is the download for machines without Python: the launcher
-      # next to a relocatable CPython, which kenkyu uses to build its venv and
-      # pip-install kensen and kenryu.
+      # next to a relocatable CPython, which kenrei uses to build its venv and
+      # pip-install kenrei and kenryu.
       # - name: Bundle with Python
         # shell: bash
         # env:
@@ -64,20 +64,20 @@ jobs:
         # run: |
           # ext=""; [ "$GOOS" = windows ] && ext=".exe"
           # version="${GITHUB_REF_NAME//\//-}"
-          # stage="$(mktemp -d)/kenkyu"
+          # stage="$(mktemp -d)/kenrei"
           # mkdir -p "$stage"
-          # cp "dist/kenkyu_${version}_${GOOS}_${GOARCH}${ext}" "$stage/kenkyu${ext}"
+          # cp "dist/kenrei_${version}_${GOOS}_${GOARCH}${ext}" "$stage/kenrei${ext}"
           # scripts/fetch-python.sh "$GOOS" "$GOARCH" "$stage"
-          # base="kenkyu-bundle_${version}_${GOOS}_${GOARCH}"
+          # base="kenrei-bundle_${version}_${GOOS}_${GOARCH}"
           # if [ "$GOOS" = windows ]; then
-            # (cd "$(dirname "$stage")" && zip -qr "$GITHUB_WORKSPACE/dist/$base.zip" kenkyu)
+            # (cd "$(dirname "$stage")" && zip -qr "$GITHUB_WORKSPACE/dist/$base.zip" kenrei)
           # else
-            # tar -czf "dist/$base.tar.gz" -C "$(dirname "$stage")" kenkyu
+            # tar -czf "dist/$base.tar.gz" -C "$(dirname "$stage")" kenrei
           # fi
 
       - uses: actions/upload-artifact@v7
         with:
-          name: kenkyu-${{ matrix.goos }}-${{ matrix.goarch }}
+          name: kenrei-${{ matrix.goos }}-${{ matrix.goarch }}
           path: dist/*
           if-no-files-found: error
 

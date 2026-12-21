@@ -7,11 +7,11 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kenkyu/lookup"
-	"github.com/ShashankRaoCoding/kenkyu/pubmed"
+	"github.com/ShashankRaoCoding/kenrei/lookup"
+	"github.com/ShashankRaoCoding/kenrei/pubmed"
 )
 
-// Client asks PubMed through kenkyu's shared PubMed client. The zero value
+// Client asks PubMed through kenrei's shared PubMed client. The zero value
 // is ready to use; Base exists so tests can point it at a local server.
 type Client struct {
 	HTTP      *http.Client
@@ -105,7 +105,7 @@ func ParseEFetch(b []byte) ([]Article, error) {
 	return articles(arts), nil
 }
 
-// articles turns PubMed records into challenge articles with kenkyu's
+// articles turns PubMed records into challenge articles with kenrei's
 // paper metadata.
 func articles(arts []pubmed.Article) []Article {
 	out := make([]Article, 0, len(arts))

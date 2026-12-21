@@ -3,7 +3,7 @@
 package pdf
 
 import (
-	"github.com/ShashankRaoCoding/kenkyu/cite"
+	"github.com/ShashankRaoCoding/kenrei/cite"
 
 	"io"
 	"regexp"
@@ -11,7 +11,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/ShashankRaoCoding/kenkyu/docx"
+	"github.com/ShashankRaoCoding/kenrei/docx"
 )
 
 type Reference struct {

@@ -1,4 +1,4 @@
-// Package store holds the schema and every query kenkyu runs. The whole
+// Package store holds the schema and every query kenrei runs. The whole
 // library is a single SQLite file.
 package store
 
@@ -85,7 +85,7 @@ type Store struct {
 	tx *sql.Tx
 }
 
-// Open opens (or creates) the library file at path and applies the Kensen
+// Open opens (or creates) the library file at path and applies the Kenrei
 // schema. kumo's Database is not used for this: it opens a fixed kumo.db,
 // panics on failure and only offers Query with no arguments, no Exec and
 // no transactions, so the store opens its own connection. The DSN is the
@@ -110,7 +110,7 @@ func dsn(path string) string {
 	return "file:" + esc.Replace(filepath.ToSlash(path)) + "?_pragma=foreign_keys(1)"
 }
 
-// OpenDB wraps an open SQLite connection and applies the Kensen schema.
+// OpenDB wraps an open SQLite connection and applies the Kenrei schema.
 func OpenDB(db *sql.DB) (*Store, error) {
 	ctx := context.Background()
 	if _, err := db.ExecContext(ctx, schema); err != nil {

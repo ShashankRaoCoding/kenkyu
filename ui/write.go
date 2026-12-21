@@ -10,11 +10,11 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kenkyu/check"
-	"github.com/ShashankRaoCoding/kenkyu/docx"
-	"github.com/ShashankRaoCoding/kenkyu/pdf"
-	"github.com/ShashankRaoCoding/kenkyu/seed"
-	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenrei/check"
+	"github.com/ShashankRaoCoding/kenrei/docx"
+	"github.com/ShashankRaoCoding/kenrei/pdf"
+	"github.com/ShashankRaoCoding/kenrei/seed"
+	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
 // The Write page: a Markdown editor (ui/editor, bundled as static/editor.js)
@@ -89,7 +89,7 @@ func (u *UI) importDocument(w http.ResponseWriter, r *http.Request) {
 
 func importSummary(file string, rep docx.MarkdownReport) string {
 	if rep.Citations == 0 {
-		return "Imported " + file + ". It had no citations kenkyu could read."
+		return "Imported " + file + ". It had no citations kenrei could read."
 	}
 	msg := fmt.Sprintf("Imported %s: %d of %d citations linked to the library.", file, rep.Linked, rep.Citations)
 	if n := len(rep.Kept); n > 0 {
@@ -183,7 +183,7 @@ func (u *UI) downloadDocument(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(strings.TrimSpace(body), "#") {
 		body = "# " + d.Title + "\n\n" + body
 	}
-	// Full addresses, so Pandoc can fetch the pictures while kenkyu runs.
+	// Full addresses, so Pandoc can fetch the pictures while kenrei runs.
 	body = strings.ReplaceAll(body, "](/images/", "](http://"+r.Host+"/images/")
 	body = strings.ReplaceAll(body, "](/fig/", "](http://"+r.Host+"/fig/")
 	fmt.Fprint(w, body)

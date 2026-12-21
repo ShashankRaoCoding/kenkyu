@@ -1,4 +1,4 @@
-// Guard keeps Kensen private to local browser access.
+// Guard keeps Kenrei private to local browser access.
 package server
 
 import (

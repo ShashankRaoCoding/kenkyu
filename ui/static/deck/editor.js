@@ -1,8 +1,8 @@
-// The deck editor: ryusei's Morph-style editor, moved into kenkyu.
+// The deck editor: ryusei's Morph-style editor, moved into kenrei.
 //
 // The engine (engine.js) draws and animates; this file is the editing on
 // top: selecting, moving, resizing and rotating objects, the slide list,
-// the properties panel, and kenkyu's own parts: citations formatted by the
+// the properties panel, and kenrei's own parts: citations formatted by the
 // library's reference style, text edited in the Write page's editor (so
 // [@ completion, suggestions and argument checks work on slides), figures
 // from flows, pictures, the draft a deck came from, autosave, and each
@@ -719,7 +719,7 @@ function mountText(o) {
   findings = el("button", { type: "button", className: "tb-btn findings small", hidden: true, title: "Argument checks on this text: click for the next one" });
   box.append(findings);
   props.append(box);
-  const K = window.KensenEditor;
+  const K = window.KenreiEditor;
   if (!K) {   // the editor bundle failed to load: a plain text area still works
     const ta = el("textarea", { rows: 5, value: o.text || "" });
     ta.addEventListener("input", () => { o.text = ta.value; textChanged(); });
@@ -772,7 +772,7 @@ async function suggest(sentence) {
     if (seq !== sugSeq) return;
     sugEl.hidden = false;
     sugEl.innerHTML = `<div class="ds-head"><span>Suggestions</span><button type="button" class="text-btn" data-close>Hide</button></div>` + html;
-  } catch { /* kenkyu stopped */ }
+  } catch { /* kenrei stopped */ }
 }
 sugEl.addEventListener("click", e => {
   if (e.target.closest("[data-close]")) { sugEl.hidden = true; return; }
@@ -848,7 +848,7 @@ stageWrap.addEventListener("dragover", e => { e.preventDefault(); });
 stageWrap.addEventListener("drop", async e => {
   e.preventDefault();
   const at = toScene(e);
-  const draft = e.dataTransfer.getData("application/x-kenkyu-draft");
+  const draft = e.dataTransfer.getData("application/x-kenrei-draft");
   if (draft) { placeDraft(JSON.parse(draft), { x: Math.round(at.x), y: Math.round(at.y) }); return; }
   const f = [...e.dataTransfer.files].find(f => f.type.startsWith("image/"));
   if (f) placeImage(f, null, { x: Math.round(at.x), y: Math.round(at.y) });
@@ -966,7 +966,7 @@ function renderDraft() {
       const li = el("div", { className: "dk-draft-item" + (it.kind === "sentence" && used(it.text) ? " used" : ""), draggable: true, title: it.kind === "figure" ? it.src : it.text });
       li.append(el("span", { textContent: it.kind === "figure" ? "Figure: " + (it.text || it.src) : it.text }));
       li.append(el("button", { type: "button", className: "text-btn", textContent: "Add", onclick: () => placeDraft(it) }));
-      li.addEventListener("dragstart", e => e.dataTransfer.setData("application/x-kenkyu-draft", JSON.stringify(it)));
+      li.addEventListener("dragstart", e => e.dataTransfer.setData("application/x-kenrei-draft", JSON.stringify(it)));
       draftEl.append(li);
     }
     if (!s.items.length && s.heading) draftEl.append(el("p", { className: "muted small", textContent: "No cited sentences or figures here." }));
@@ -1109,7 +1109,7 @@ titleInput.addEventListener("input", () => {
     try {
       await fetch(`/decks/${deckId}/rename`, { method: "POST", body: new URLSearchParams({ title: t }) });
       document.querySelector("[data-crumb-title]")?.replaceChildren(t);
-      document.title = t + " · kenkyu";
+      document.title = t + " · kenrei";
     } catch { setStatus("Could not rename"); }
   }, 500);
 });
@@ -1148,7 +1148,7 @@ async function save() {
     scheduleFrames();
   } catch (err) {
     dirty = true;
-    setStatus("Not saved: " + (err.message || "kenkyu is not running"), true);
+    setStatus("Not saved: " + (err.message || "kenrei is not running"), true);
   } finally {
     saving = false;
   }

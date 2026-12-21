@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ShashankRaoCoding/kenkyu/count"
-	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenrei/count"
+	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
 func TestCountTemplates(t *testing.T) {

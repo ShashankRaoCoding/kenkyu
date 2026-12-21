@@ -17,9 +17,9 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/ShashankRaoCoding/kenkyu/cite"
-	"github.com/ShashankRaoCoding/kenkyu/pdf"
-	"github.com/ShashankRaoCoding/kenkyu/store"
+	"github.com/ShashankRaoCoding/kenrei/cite"
+	"github.com/ShashankRaoCoding/kenrei/pdf"
+	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
 const maxSceneBytes = 20 << 20

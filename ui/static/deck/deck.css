@@ -1,4 +1,4 @@
-/* The deck editor. Colours come from kenkyu's paper-and-ink variables in
+/* The deck editor. Colours come from kenrei's paper-and-ink variables in
    app.css, so it follows the light and dark themes like every other page. */
 
 .deck-editor { display: flex; flex-direction: column; flex: 1; min-height: calc(100vh - 2.75rem); }

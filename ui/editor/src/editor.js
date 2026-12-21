@@ -1,4 +1,4 @@
-// kenkyu's Write page editor: Markdown that styles itself as you type
+// kenrei's Write page editor: Markdown that styles itself as you type
 // (headings, bold, italics, quotes, code), with Pandoc-style citations,
 // [@Smith2020; @Doe2019], drawn as "(Smith et al., 2020; Doe, 2019)".
 // Markup is shown again wherever the cursor touches it, so it stays plain
@@ -182,7 +182,7 @@ class FigureWidget extends WidgetType {
         const st = await res.json();
         figStatus.set(fig.url, st);
         show(st);
-      } catch { /* kenkyu stopped */ }
+      } catch { /* kenrei stopped */ }
     };
     show(figStatus.get(fig.url));
     img.onload = () => { wrap.classList.remove("cm-image-missing"); view.requestMeasure(); status(); };
@@ -713,7 +713,7 @@ const SEVERITY = { error: "error", warning: "warning", info: "info" };
 // Dispatched to check every cited sentence again.
 const recheckEffect = StateEffect.define();
 
-// The checks run on kenkyu's side (POST /write/check, package check); the
+// The checks run on kenrei's side (POST /write/check, package check); the
 // editor sends the cited sentences it has not asked about yet and keeps
 // the answers by sentence, so typing in one sentence re-checks only that one.
 function argumentChecks(opts) {
@@ -727,7 +727,7 @@ function argumentChecks(opts) {
     for (const s of sents) if (!cache.has(id(s)) && !todo.some((t) => id(t) === id(s))) todo.push(s);
     if (todo.length) {
       const results = await opts.check(todo.map((s) => ({ text: s.text, keys: s.keys })));
-      if (!results) return []; // kenkyu is not answering; the save indicator says so
+      if (!results) return []; // kenrei is not answering; the save indicator says so
       todo.forEach((s, i) => cache.set(id(s), results[i] || []));
     }
     const out = [];
@@ -740,7 +740,7 @@ function argumentChecks(opts) {
         if (d.kind === "unmatched")
           actions.push({ name: "Add as claim", apply: open("/claims/new?paper=" + encodeURIComponent(d.key) + "&text=" +
             encodeURIComponent(s.text.replace(CITE_GROUP, "").replace(/\s+([.!?])$/, "$1").replace(/\s+/g, " ").trim())) });
-        out.push({ ...findingRange(s, d), severity: SEVERITY[d.severity] || "info", source: "kenkyu", message: d.message, actions });
+        out.push({ ...findingRange(s, d), severity: SEVERITY[d.severity] || "info", source: "kenrei", message: d.message, actions });
       }
     }
     return out;
@@ -923,4 +923,4 @@ export function mount(parent, opts) {
   };
 }
 
-window.KensenEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts, imageMarkdown, citedSentences, parseFigure, figureURL };
+window.KenreiEditor = { mount, citedKeys, citeLabel, keysIn, sentenceAt, sectionCounts, imageMarkdown, citedSentences, parseFigure, figureURL };

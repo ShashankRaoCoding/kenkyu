@@ -3,10 +3,10 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "kensen"
+name = "kenrei"
 # Set from the release tag by .github/workflows/publish.yml.
 version = "0.0.0"
-description = "Installer for kensen: downloads the kensen binary for your system from GitHub Releases and runs it"
+description = "Installer for kenrei: downloads the kenrei binary for your system from GitHub Releases and runs it"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.8"
@@ -23,12 +23,12 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/ShashankRaoCoding/kensen"
-Releases = "https://github.com/ShashankRaoCoding/kensen/releases"
+Homepage = "https://github.com/ShashankRaoCoding/kenrei"
+Releases = "https://github.com/ShashankRaoCoding/kenrei/releases"
 
 [project.scripts]
-kensen = "kensen._launcher:main"
-kensen-install = "kensen._launcher:install_main"
+kenrei = "kenrei._launcher:main"
+kenrei-install = "kenrei._launcher:install_main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -1,5 +1,5 @@
 // Package cite formats citations and reference lists in the reference
-// styles kenkyu offers. Documents, Word and PDF export and slide decks all
+// styles kenrei offers. Documents, Word and PDF export and slide decks all
 // format through it, so a citation reads the same everywhere.
 //
 // Styles are hand-coded rather than read from CSL: most people use one of a
