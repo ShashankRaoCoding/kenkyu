@@ -1,79 +1,48 @@
 package ui
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"regexp"
 	"strconv"
-	"strings"
-	"sync"
-	"time"
 
+	"github.com/ShashankRaoCoding/kenrei/app/figures"
+	"github.com/ShashankRaoCoding/kenrei/app/problem"
 	"github.com/ShashankRaoCoding/kenrei/flow"
+	"github.com/ShashankRaoCoding/kenrei/server"
 	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
-// Flow: kenryu pipelines inside kenrei. A flow is a graph of Python
-// functions kept in the library; a document shows a figure from one of its
-// nodes the way a symlink points at a file:
-//
-//	![Volcano plot](/fig/3/7.png)     follows flow 3 as it is now
-//	![Volcano plot](/fig/3@2/7.png)   pinned to flow 3's frozen version 2
-//
-// A figure that follows the flow is redrawn when the flow, or the code of a
-// function it uses, changes. A pinned figure is drawn once and kept; its
-// caption warns when the flow has changed since.
-
-// FigureDPI is the resolution figures are drawn at for documents.
-const FigureDPI = 200
-
-// UseFlow turns on Flow, with kenryu run by rt.
-func (u *UI) UseFlow(rt *flow.Runtime) { u.flow = rt }
-
-// figErrors remembers why a figure could not be drawn, for its caption.
-type figErrors struct {
-	mu sync.Mutex
-	m  map[string]string
+// flowHandlers serves Flow: kenryu pipelines, and the figures documents and
+// decks show from them.
+type flowHandlers struct {
+	*view
+	figures *figures.Figures
+	kenryu  *flow.Runtime // nil when Flow is off
 }
 
-func (f *figErrors) set(key string, err error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.m == nil {
-		f.m = map[string]string{}
-	}
-	if err == nil {
-		delete(f.m, key)
+func (h flowHandlers) routes(s *server.Server) {
+	h.handle(s, "GET /flows", h.list)
+	h.handle(s, "POST /flows", h.create)
+	h.handle(s, "GET /flows/{id}", withID(h.page))
+	h.handle(s, "GET /flows/{id}/graph", withID(h.graph))
+	h.handle(s, "POST /flows/{id}/graph", withID(h.saveGraph))
+	h.handle(s, "POST /flows/{id}/rename", withID(h.rename))
+	h.handle(s, "POST /flows/{id}/delete", withID(h.delete))
+	h.handle(s, "POST /flows/{id}/freeze", withID(h.freeze))
+	h.handle(s, "GET /api/flows", h.json)
+	h.handle(s, "GET /api/flows/{id}/nodes", withID(h.nodes))
+	h.handle(s, "GET /fig/{ref}/{file}", h.figure)
+	if h.kenryu != nil {
+		s.Mux.Handle("/kenryu/", h.kenryu.Proxy("/kenryu"))
 	} else {
-		f.m[key] = err.Error()
+		h.handle(s, "/kenryu/", func(http.ResponseWriter, *http.Request) error { return figures.ErrOff })
 	}
 }
 
-func (f *figErrors) get(key string) string {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	return f.m[key]
-}
-
-func figKey(flow int64, version int, node string) string {
-	return fmt.Sprintf("%d@%d/%s", flow, version, node)
-}
-
-var errFlowOff = errors.New("Flow is not available in this kenrei")
-
-func writeJSON(w http.ResponseWriter, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
-	json.NewEncoder(w).Encode(v)
-}
-
-func wantsJSON(r *http.Request) bool {
-	return strings.Contains(r.Header.Get("Accept"), "application/json")
-}
+func flowURL(id int64) string { return fmt.Sprintf("/flows/%d", id) }
 
 // ---------- pages ----------
 
@@ -83,414 +52,192 @@ type flowsData struct {
 	Address string // where kenryu listens
 }
 
-func (u *UI) flowsPage(w http.ResponseWriter, r *http.Request) {
-	fs, err := u.st.Flows()
+func (h flowHandlers) list(w http.ResponseWriter, r *http.Request) error {
+	fs, err := h.st.Flows()
 	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
 	d := flowsData{Flows: fs}
-	if u.flow != nil {
-		d.Nodes = u.flow.Folder()
-		d.Address = u.flow.Address()
+	if h.kenryu != nil {
+		d.Nodes, d.Address = h.kenryu.Folder(), h.kenryu.Address()
 	}
-	u.render(w, r, "flows", "flows", "Flows", d)
+	return h.render(w, r, "flows", "flows", "Flows", d)
 }
 
 type flowData struct {
 	Flow store.Flow
-	Docs []store.Document
+	Docs []store.Document // that show its figures
 }
 
-func (u *UI) flowPage(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
+func (h flowHandlers) page(w http.ResponseWriter, r *http.Request, id int64) error {
+	f, err := h.st.FlowByID(id)
 	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
-	f, err := u.st.FlowByID(id)
+	docs, err := h.st.DocumentsUsingFlow(id)
 	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
-	docs, err := u.st.DocumentsUsingFlow(id)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	u.render(w, r, "flow", "flow", f.Name, flowData{Flow: f, Docs: docs})
+	return h.render(w, r, "flow", "flow", f.Name, flowData{Flow: f, Docs: docs})
 }
 
-func (u *UI) createFlow(w http.ResponseWriter, r *http.Request) {
-	name := r.FormValue("name")
-	id, err := u.st.CreateFlow(name)
+func (h flowHandlers) create(w http.ResponseWriter, r *http.Request) error {
+	id, err := h.st.CreateFlow(r.FormValue("name"))
 	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
 	if wantsJSON(r) {
-		f, _ := u.st.FlowByID(id)
-		writeJSON(w, map[string]any{"id": id, "name": f.Name})
-		return
+		f, _ := h.st.FlowByID(id)
+		return writeJSON(w, map[string]any{"id": id, "name": f.Name})
 	}
-	redirect(w, r, fmt.Sprintf("/flows/%d", id))
+	return redirect(w, r, flowURL(id))
 }
 
-func (u *UI) renameFlow(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	if err := u.st.RenameFlow(id, r.FormValue("name")); err != nil {
-		u.fail(w, err)
-		return
+func (h flowHandlers) rename(w http.ResponseWriter, r *http.Request, id int64) error {
+	if err := h.st.RenameFlow(id, r.FormValue("name")); err != nil {
+		return err
 	}
 	if wantsJSON(r) {
-		w.WriteHeader(http.StatusNoContent)
-		return
+		return noContent(w)
 	}
-	redirect(w, r, fmt.Sprintf("/flows/%d", id))
+	return redirect(w, r, flowURL(id))
 }
 
-func (u *UI) deleteFlow(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
-		return
+func (h flowHandlers) delete(w http.ResponseWriter, r *http.Request, id int64) error {
+	if err := h.st.DeleteFlow(id); err != nil {
+		return err
 	}
-	if err := u.st.DeleteFlow(id); err != nil {
-		u.fail(w, err)
-		return
-	}
-	redirect(w, r, withFlash("/flows", "Flow deleted. Figures from it now say so in their documents."))
+	return redirectWith(w, r, "/flows", "Flow deleted. Figures from it now say so in their documents.")
 }
 
-// ---------- the canvas's graph ----------
+// ---------- the canvas ----------
 
-// flowGraph is what kenryu's canvas loads when kenrei opens it.
-func (u *UI) flowGraph(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
+// graph is what kenryu's canvas loads when kenrei opens it.
+func (h flowHandlers) graph(w http.ResponseWriter, r *http.Request, id int64) error {
+	f, err := h.st.FlowByID(id)
 	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	f, err := u.st.FlowByID(id)
-	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
 	var canvas json.RawMessage
 	if json.Valid([]byte(f.Canvas)) {
 		canvas = json.RawMessage(f.Canvas)
 	}
-	writeJSON(w, map[string]any{"id": f.ID, "name": f.Name, "hash": f.Hash, "canvas": canvas})
+	return writeJSON(w, map[string]any{"id": f.ID, "name": f.Name, "hash": f.Hash, "canvas": canvas})
 }
 
-// saveFlowGraph is the canvas's autosave.
-func (u *UI) saveFlowGraph(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
+// saveGraph is the canvas's autosave.
+func (h flowHandlers) saveGraph(w http.ResponseWriter, r *http.Request, id int64) error {
 	var req struct {
 		Graph  json.RawMessage `json:"graph"`
 		Canvas json.RawMessage `json:"canvas"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, 32<<20)).Decode(&req); err != nil {
-		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
-		return
+	if err := readJSON(r, 32<<20, &req); err != nil {
+		return err
 	}
-	g, err := store.ParseFlowGraph(req.Graph)
+	hash, err := figures.SaveGraph(h.st, id, req.Graph, req.Canvas)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
+		return err
 	}
-	canvas := ""
-	if len(req.Canvas) > 0 && json.Valid(req.Canvas) {
-		canvas = string(req.Canvas)
-	}
-	hash, err := u.st.SaveFlowGraph(id, g, canvas)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	writeJSON(w, map[string]any{"hash": hash})
+	return writeJSON(w, map[string]any{"hash": hash})
 }
 
-// freezeFlow pins: it freezes the flow as it is now (or finds the frozen
-// version that matches it) and, given ?node=, draws that node's figure for
-// the version so it is kept from now on.
-func (u *UI) freezeFlow(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
+// freeze pins the flow as it is now, and with node=7 that node's figure.
+func (h flowHandlers) freeze(w http.ResponseWriter, r *http.Request, id int64) error {
+	version, drawErr, err := h.figures.Freeze(r.Context(), id, r.FormValue("node"))
 	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
-	v, err := u.st.FreezeFlow(id)
-	if err != nil {
-		u.fail(w, err)
-		return
+	out := map[string]any{"version": version}
+	if drawErr != nil {
+		out["error"] = drawErr.Error()
 	}
-	out := map[string]any{"version": v}
-	if node := r.FormValue("node"); node != "" && u.flow != nil {
-		if _, _, err := u.drawFigure(r.Context(), id, v, node); err != nil {
-			out["error"] = err.Error()
-		}
-	}
-	writeJSON(w, out)
+	return writeJSON(w, out)
 }
 
-// flowsJSON lists flows for the Write page's figure picker.
-func (u *UI) flowsJSON(w http.ResponseWriter, r *http.Request) {
-	fs, err := u.st.Flows()
+// ---------- for the figure pickers ----------
+
+type flowJSON struct {
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Nodes   int    `json:"nodes"`
+	Updated string `json:"updated"`
+}
+
+func (h flowHandlers) json(w http.ResponseWriter, r *http.Request) error {
+	fs, err := h.st.Flows()
 	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
-	type item struct {
-		ID      int64  `json:"id"`
-		Name    string `json:"name"`
-		Nodes   int    `json:"nodes"`
-		Updated string `json:"updated"`
-	}
-	out := make([]item, 0, len(fs))
+	out := make([]flowJSON, 0, len(fs))
 	for _, f := range fs {
-		out = append(out, item{f.ID, f.Name, f.Nodes, f.UpdatedAt})
+		out = append(out, flowJSON{f.ID, f.Name, f.Nodes, f.UpdatedAt})
 	}
-	writeJSON(w, out)
+	return writeJSON(w, out)
 }
 
-// flowNodesJSON lists a flow's nodes for the deck editor's figure picker:
-// [{"id": "7", "title": "Volcano plot", "type": "plots.volcano"}].
-func (u *UI) flowNodesJSON(w http.ResponseWriter, r *http.Request) {
-	id, err := pathID(r)
+func (h flowHandlers) nodes(w http.ResponseWriter, r *http.Request, id int64) error {
+	ns, err := figures.Nodes(h.st, id)
 	if err != nil {
-		u.fail(w, err)
-		return
+		return err
 	}
-	f, err := u.st.FlowByID(id)
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	g, err := store.ParseFlowGraph([]byte(f.Graph))
-	if err != nil {
-		u.fail(w, err)
-		return
-	}
-	type item struct {
-		ID    string `json:"id"`
-		Title string `json:"title"`
-		Type  string `json:"type"`
-	}
-	out := make([]item, 0, len(g.Nodes))
-	for _, n := range g.Nodes {
-		out = append(out, item{n.ID, nodeTitle(f, n), n.Type})
-	}
-	writeJSON(w, out)
+	return writeJSON(w, ns)
 }
 
 // ---------- figures ----------
 
 var (
-	figRef  = regexp.MustCompile(`^(\d+)(?:@(\d+))?$`)
+	figRef  = regexp.MustCompile(`^(\d+)(?:@([0-9]*[1-9][0-9]*))?$`) // 3 or 3@2; there is no version 0
 	figFile = regexp.MustCompile(`^(\w+)\.(png|json)$`)
 )
 
-// figure serves /fig/{ref}/{file}: the picture (7.png) or what the editor
-// shows under it (7.json).
-func (u *UI) figure(w http.ResponseWriter, r *http.Request) {
+// figureRef reads /fig/{ref}/{file}. kind is png for the picture, or json for
+// what the editor shows under it.
+func figureRef(r *http.Request) (ref figures.Ref, kind string, ok bool) {
 	rm := figRef.FindStringSubmatch(r.PathValue("ref"))
 	fm := figFile.FindStringSubmatch(r.PathValue("file"))
 	if rm == nil || fm == nil {
+		return ref, "", false
+	}
+	ref.Node = fm[1]
+	ref.Flow, _ = strconv.ParseInt(rm[1], 10, 64)
+	ref.Version, _ = strconv.Atoi(rm[2]) // 0, following the flow, when there is none
+	return ref, fm[2], true
+}
+
+func (h flowHandlers) figure(w http.ResponseWriter, r *http.Request) error {
+	ref, kind, ok := figureRef(r)
+	if !ok {
 		http.NotFound(w, r)
-		return
+		return nil
 	}
-	id, _ := strconv.ParseInt(rm[1], 10, 64)
-	version := 0
-	if rm[2] != "" {
-		version, _ = strconv.Atoi(rm[2])
-		if version == 0 {
-			http.NotFound(w, r)
-			return
-		}
+	if kind == "json" {
+		return writeJSON(w, h.figures.Status(ref))
 	}
-	node := fm[1]
-	if fm[2] == "json" {
-		writeJSON(w, u.figureStatus(id, version, node))
-		return
-	}
-	if u.flow == nil {
-		http.Error(w, errFlowOff.Error(), http.StatusServiceUnavailable)
-		return
-	}
-	fig, stale, err := u.drawFigure(r.Context(), id, version, node)
+	fig, stale, err := h.figures.Draw(r.Context(), ref)
 	if err != nil && !stale {
-		code := http.StatusUnprocessableEntity
-		if errors.Is(err, store.ErrNotFound) {
-			code = http.StatusNotFound
-		}
-		http.Error(w, err.Error(), code)
-		return
+		return figureProblem(err)
 	}
-	etag := fmt.Sprintf(`"%s-%s-%d"`, fig.Hash, fig.NodeKey, len(fig.PNG))
-	w.Header().Set("ETag", etag)
-	// Pinned figures never change; ones that follow the flow are checked each time.
-	if version > 0 {
-		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	if ref.Version > 0 {
+		w.Header().Set("Cache-Control", forever) // a pinned figure never changes
 	} else {
 		w.Header().Set("Cache-Control", "no-cache")
 	}
-	if r.Header.Get("If-None-Match") == etag {
-		w.WriteHeader(http.StatusNotModified)
-		return
+	if notModified(w, r, fmt.Sprintf(`"%s-%s-%d"`, fig.Hash, fig.NodeKey, len(fig.PNG))) {
+		return nil
 	}
 	w.Header().Set("Content-Type", "image/png")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Write(fig.PNG)
+	return nil
 }
 
-// drawFigure returns a node's figure, drawing it if needed. stale is true
-// when drawing failed but an older figure was there to return instead.
-func (u *UI) drawFigure(ctx context.Context, id int64, version int, node string) (fig store.FlowFigure, stale bool, err error) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	defer cancel()
-	key := figKey(id, version, node)
-	defer func() { u.figErrs.set(key, err) }()
-
-	if version > 0 {
-		if fig, err := u.st.FlowFigure(id, version, node); err == nil {
-			return fig, false, nil
-		}
-		ver, err := u.st.FlowVersion(id, version)
-		if err != nil {
-			return fig, false, err
-		}
-		g, err := store.ParseFlowGraph([]byte(ver.Graph))
-		if err != nil {
-			return fig, false, err
-		}
-		if _, ok := g.Node(node); !ok {
-			return fig, false, fmt.Errorf("version %d of the flow has no node %s: %w", version, node, store.ErrNotFound)
-		}
-		// The flow as it is now may be this very version, already drawn.
-		if now, err := u.st.FlowFigure(id, 0, node); err == nil && now.Hash == ver.Hash {
-			fig = store.FlowFigure{FlowID: id, Version: version, Node: node, Hash: ver.Hash, NodeKey: now.NodeKey, PNG: now.PNG}
-		} else {
-			png, nk, err := u.flow.Figure(ctx, ver.Graph, node, FigureDPI)
-			if err != nil {
-				return fig, false, err
-			}
-			fig = store.FlowFigure{FlowID: id, Version: version, Node: node, Hash: ver.Hash, NodeKey: nk, PNG: png}
-		}
-		return fig, false, u.st.SaveFlowFigure(fig)
+// figureProblem says what kind of problem a failed drawing is.
+func figureProblem(err error) error {
+	switch {
+	case problem.KindOf(err) != 0:
+		return err
+	case errors.Is(err, store.ErrNotFound):
+		return problem.From(problem.NotFound, err)
 	}
-
-	f, err := u.st.FlowByID(id)
-	if err != nil {
-		return fig, false, err
-	}
-	g, err := store.ParseFlowGraph([]byte(f.Graph))
-	if err != nil {
-		return fig, false, err
-	}
-	if _, ok := g.Node(node); !ok {
-		return fig, false, fmt.Errorf("the flow has no node %s: %w", node, store.ErrNotFound)
-	}
-	graph := g.JSON()
-	stored, serr := u.st.FlowFigure(id, 0, node)
-	if serr == nil && stored.Hash == f.Hash {
-		// Same graph. If kenryu is running anyway, ask (from its cache)
-		// whether the functions behind the node changed; if it is not,
-		// don't start Python just to show a figure.
-		nk, ok := u.flow.Key(ctx, graph, node)
-		if !ok || nk == stored.NodeKey {
-			return stored, false, nil
-		}
-	}
-	png, nk, err := u.flow.Figure(ctx, graph, node, FigureDPI)
-	if err != nil {
-		if serr == nil {
-			return stored, true, err
-		}
-		return fig, false, err
-	}
-	fig = store.FlowFigure{FlowID: id, Version: 0, Node: node, Hash: f.Hash, NodeKey: nk, PNG: png}
-	return fig, false, u.st.SaveFlowFigure(fig)
-}
-
-// figStatus is what the editor shows with a figure.
-type figStatus struct {
-	Flow    int64  `json:"flow"`
-	Name    string `json:"name,omitempty"`
-	Node    string `json:"node"`
-	Title   string `json:"title,omitempty"`
-	Version int    `json:"version"` // 0: follows the flow
-	Latest  int    `json:"latest"`  // the newest frozen version, 0 if none
-	// Missing says what no longer exists: "flow", "version" or "node".
-	Missing string `json:"missing,omitempty"`
-	// Changed: pinned, and the flow has been edited since that version.
-	Changed bool `json:"changed"`
-	// Stale: follows the flow, and the figure shown was drawn from an
-	// earlier graph because redrawing failed.
-	Stale   bool   `json:"stale"`
-	Drawn   string `json:"drawn,omitempty"`
-	Error   string `json:"error,omitempty"`
-	Running bool   `json:"running"` // kenryu is running
-}
-
-func (u *UI) figureStatus(id int64, version int, node string) figStatus {
-	s := figStatus{Flow: id, Node: node, Version: version, Error: u.figErrs.get(figKey(id, version, node))}
-	if u.flow != nil {
-		s.Running = u.flow.Running()
-	} else {
-		s.Error = errFlowOff.Error()
-	}
-	f, err := u.st.FlowByID(id)
-	if err != nil {
-		s.Missing = "flow"
-		return s
-	}
-	s.Name = f.Name
-	s.Latest, _ = u.st.LatestFlowVersion(id)
-	graph, hash := f.Graph, f.Hash
-	if version > 0 {
-		ver, err := u.st.FlowVersion(id, version)
-		if err != nil {
-			s.Missing = "version"
-			return s
-		}
-		graph, hash = ver.Graph, ver.Hash
-		s.Changed = ver.Hash != f.Hash
-		f.Canvas = ver.Canvas
-	}
-	g, err := store.ParseFlowGraph([]byte(graph))
-	n, ok := g.Node(node)
-	if err != nil || !ok {
-		s.Missing = "node"
-		return s
-	}
-	s.Title = nodeTitle(f, n)
-	if fig, err := u.st.FlowFigure(id, version, node); err == nil {
-		s.Drawn = fig.CreatedAt
-		s.Stale = version == 0 && fig.Hash != hash
-	}
-	return s
-}
-
-// nodeTitle is the node's title on the canvas, or, when it has the default
-// title (which the canvas doesn't store), the one kenryu gives its function:
-// rnaseq.volcano_plot is "Volcano plot".
-func nodeTitle(f store.Flow, n store.FlowNode) string {
-	if t := f.NodeTitles()[n.ID]; t != "" {
-		return t
-	}
-	name := n.Type[strings.LastIndex(n.Type, ".")+1:]
-	name = strings.ReplaceAll(name, "_", " ")
-	if name == "" {
-		return "node " + n.ID
-	}
-	return strings.ToUpper(name[:1]) + name[1:]
+	return problem.From(problem.Undrawable, err)
 }

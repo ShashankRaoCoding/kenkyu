@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ShashankRaoCoding/kenrei/app/evidence"
 	"github.com/ShashankRaoCoding/kenrei/challenge"
 	"github.com/ShashankRaoCoding/kenrei/lookup"
 	"github.com/ShashankRaoCoding/kenrei/store"
@@ -26,16 +27,16 @@ func TestChallengeTemplates(t *testing.T) {
 		}},
 		Cue: true, Matched: []string{"regulate"}, Plain: "X did not regulate Y.", Evidence: "X \x04did not\x05 \x02regulate\x03 Y.",
 	}
-	d := challengeData{
+	d := evidence.Against{
 		Claim:  store.Claim{ID: 7, Text: "X regulates Y."},
 		Report: challenge.Report{Query: `(x AND regulates) AND ("no association"[tiab])`, Count: 41, Results: []challenge.Result{res}},
-		Rows: []challengeRow{
+		Rows: []evidence.Row{
 			{Result: res},
 			{Result: res, Existing: &store.Paper{ID: 3, Citekey: "Doe2019"}, LinkedAs: "supports"},
 		},
 	}
 	w := httptest.NewRecorder()
-	u.partial(w, "challenge", "challenge_results", d)
+	u.exec(w, "challenge", "challenge_results", d)
 	out := w.Body.String()
 	for _, want := range []string{
 		`<strong class="cue">did not</strong>`, `<mark>regulate</mark>`,
@@ -50,7 +51,7 @@ func TestChallengeTemplates(t *testing.T) {
 	}
 
 	w = httptest.NewRecorder()
-	u.partial(w, "challenge", "challenge_linked", challengeLinked{Paper: store.Paper{ID: 3, Citekey: "Doe2019"}, Type: "contradicts", Added: true})
+	u.exec(w, "challenge", "challenge_linked", evidence.Linked{Paper: store.Paper{ID: 3, Citekey: "Doe2019"}, Type: "contradicts", Added: true})
 	if out := w.Body.String(); !strings.Contains(out, "Added to the library as") || !strings.Contains(out, `badge contradicts`) {
 		t.Errorf("linked = %s", out)
 	}

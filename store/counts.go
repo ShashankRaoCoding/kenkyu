@@ -9,18 +9,28 @@ import (
 // CountRun is one keyword count from the Count page. Summary and Papers
 // hold the finished count as JSON; they are empty while the run is going.
 type CountRun struct {
-	ID           int64
+	ID int64
+	CountSetup
+	CountState
+	Summary    string // totals and ratios
+	Papers     string // filled by CountRunByID only
+	CreatedAt  string
+	FinishedAt string
+}
+
+// CountSetup is what a count was asked to do.
+type CountSetup struct {
 	Query        string
 	Keywords     []string
 	IncludeTitle bool
 	Mode         string // abstract, fulltext, fulltext-only or methods-only
-	Status       string // running, done, failed or stopped
-	Progress     string // the latest progress line
-	Error        string
-	Summary      string // totals and ratios
-	Papers       string // filled by CountRunByID only
-	CreatedAt    string
-	FinishedAt   string
+}
+
+// CountState is how far a count has got.
+type CountState struct {
+	Status   string // running, done, failed or stopped
+	Progress string // the latest progress line
+	Error    string
 }
 
 const countCols = `id, query, keywords, include_title, mode, status, progress, error, summary, papers, created_at, finished_at`

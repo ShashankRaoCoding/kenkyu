@@ -14,9 +14,11 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/ShashankRaoCoding/kenrei/app/decks"
 	"github.com/ShashankRaoCoding/kenrei/server"
 	"github.com/ShashankRaoCoding/kenrei/store"
 )
@@ -48,6 +50,8 @@ func deckServer(t *testing.T) (*httptest.Server, *store.Store) {
 	return ts, st
 }
 
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
 // noFollow answers redirects instead of following them.
 var noFollow = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 
@@ -76,20 +80,20 @@ func TestDeckFromDraft(t *testing.T) {
 	if res.StatusCode != http.StatusSeeOther || !strings.HasPrefix(res.Header.Get("Location"), "/decks/") {
 		t.Fatalf("create: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
-	decks, _ := st.Decks()
-	if len(decks) != 1 {
-		t.Fatalf("decks: %+v", decks)
+	made, _ := st.Decks()
+	if len(made) != 1 {
+		t.Fatalf("decks: %+v", made)
 	}
-	decks[0], _ = st.DeckByID(decks[0].ID)
-	if decks[0].Title != "Gene networks" || decks[0].DocumentID != doc {
-		t.Fatalf("deck: %+v", decks[0])
+	made[0], _ = st.DeckByID(made[0].ID)
+	if made[0].Title != "Gene networks" || made[0].DocumentID != doc {
+		t.Fatalf("deck: %+v", made[0])
 	}
 	var scene struct {
 		Slides []struct {
 			Objects []struct{ ID, Text string } `json:"objects"`
 		} `json:"slides"`
 	}
-	if err := json.Unmarshal([]byte(decks[0].Scene), &scene); err != nil {
+	if err := json.Unmarshal([]byte(made[0].Scene), &scene); err != nil {
 		t.Fatal(err)
 	}
 	// A title slide, then Background and Methods; the H1 that repeats the
@@ -103,9 +107,9 @@ func TestDeckFromDraft(t *testing.T) {
 	}
 
 	var draft struct {
-		Sections []draftSection `json:"sections"`
+		Sections []decks.Section `json:"sections"`
 	}
-	getJSON(t, ts.URL+"/decks/"+itoa(decks[0].ID)+"/draft", &draft)
+	getJSON(t, ts.URL+"/decks/"+itoa(made[0].ID)+"/draft", &draft)
 	var got []string
 	for _, s := range draft.Sections {
 		for _, it := range s.Items {
@@ -123,7 +127,7 @@ func TestDeckFromDraft(t *testing.T) {
 
 	// The deck page and the presenter both carry the scene.
 	for _, p := range []string{"", "/present"} {
-		r, err := http.Get(ts.URL + "/decks/" + itoa(decks[0].ID) + p)
+		r, err := http.Get(ts.URL + "/decks/" + itoa(made[0].ID) + p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -280,13 +284,5 @@ func TestImportRyuseiScene(t *testing.T) {
 	r.Body.Close()
 	if !strings.Contains(string(b), "1 slide ") {
 		t.Errorf("decks page does not count slides")
-	}
-}
-
-func TestSentences(t *testing.T) {
-	got := sentences(`First claim [@Smith2020, p. 4]. Second one! (Third) starts here. e.g. not a split. 4 cells died.`)
-	want := []string{"First claim [@Smith2020, p. 4].", "Second one!", "(Third) starts here. e.g. not a split.", "4 cells died."}
-	if strings.Join(got, "|") != strings.Join(want, "|") {
-		t.Errorf("got %q", got)
 	}
 }

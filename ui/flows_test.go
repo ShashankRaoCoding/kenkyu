@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ShashankRaoCoding/kenrei/app/figures"
 	"github.com/ShashankRaoCoding/kenrei/flow"
 	"github.com/ShashankRaoCoding/kenrei/server"
 	"github.com/ShashankRaoCoding/kenrei/store"
@@ -75,7 +76,7 @@ func TestFlowFigures(t *testing.T) {
 		t.Fatalf("saving the graph: %v %v", res.StatusCode, err)
 	}
 
-	var s figStatus
+	var s figures.Status
 	getJSON(t, ts.URL+"/fig/1/3.json", &s)
 	if s.Flow != id || s.Name != "QC" || s.Title != "Scatter" || s.Version != 0 || s.Missing != "" || s.Drawn != "" {
 		t.Errorf("status before drawing: %+v", s)
