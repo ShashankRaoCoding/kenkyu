@@ -75,11 +75,11 @@ jobs:
             # tar -czf "dist/$base.tar.gz" -C "$(dirname "$stage")" kenkyu
           # fi
 
-      # - uses: actions/upload-artifact@v7
-        # with:
-          # name: kenkyu-${{ matrix.goos }}-${{ matrix.goarch }}
-          # path: dist/*
-          # if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kenkyu-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/*
+          if-no-files-found: error
 
   release:
     name: release
