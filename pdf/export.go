@@ -14,14 +14,8 @@ import (
 	"github.com/ShashankRaoCoding/kenrei/docx"
 )
 
-type Reference struct {
-	Key     string
-	Authors string
-	Year    string
-	Title   string
-	Venue   string
-	DOI     string
-}
+// Reference is a paper to cite, with the fields a reference style needs.
+type Reference = cite.Ref
 
 // US Letter with one-inch margins, as in the Word export.
 const (

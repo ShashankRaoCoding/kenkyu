@@ -12,15 +12,8 @@ import (
 	"github.com/ShashankRaoCoding/kenrei/cite"
 )
 
-// Reference contains the library fields needed to format an APA reference.
-type Reference struct {
-	Key     string
-	Authors string
-	Year    string
-	Title   string
-	Venue   string
-	DOI     string
-}
+// Reference is a paper to cite, with the fields a reference style needs.
+type Reference = cite.Ref
 
 // WriteDocx writes a valid Word document containing Markdown text and APA
 // citations and references. The exporter keeps headings, emphasis, links,
