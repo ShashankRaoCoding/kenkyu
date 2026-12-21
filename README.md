@@ -163,11 +163,34 @@ Search is deterministic, so every result can be explained and reproduced.
 
 ## Layout
 
+A request goes through three layers, and each only calls the ones below it:
+
+```
+ui/      reads the request, calls one function, writes the answer
+app/     the logic: plain arguments in, results and errors out, no HTTP
+store/   every query        bib/ cite/ docx/ pdf/ …   the tools app/ uses
+```
+
+To add a feature, write its logic in `app/<feature>/`, then a handler in `ui/<feature>.go` that parses the request and calls it. Handlers return errors rather than writing them: `app/problem` says what is wrong, and `ui/handler.go` turns that into an HTTP status. A test fails if anything in `app/` imports `net/http`.
+
+| Feature | Handlers | Logic |
+| --- | --- | --- |
+| Search, quick switcher | `ui/search.go` | `app/claims/`, `app/switcher/` |
+| Claims | `ui/claims.go` | `app/claims/` |
+| Evidence against | `ui/evidence.go` | `app/evidence/` |
+| Papers, import | `ui/papers.go` | `app/papers/` |
+| Write | `ui/drafts.go`, `ui/images.go` | `app/drafts/`, `app/images/` |
+| Decks | `ui/decks.go` | `app/decks/` |
+| Count | `ui/counts.go` | `app/counts/` |
+| Flows and figures | `ui/flows.go` | `app/figures/` |
+
 | Directory | Contents |
 | --- | --- |
-| `store/` | Schema (`schema.sql`) and every query |
+| `cli/` | Starting kenrei from a terminal: flags, environment, `Serve`. The other commands are there but not connected (see `cli/doc.go`) |
+| `store/` | Schema (`schema.sql`) and every query, one file per table |
 | `search/` | Pure query building (sentence → terms → FTS5 MATCH) |
-| `ui/` | Handlers, templates, static assets (htmx, Pico classless) |
+| `app/` | The logic behind each page, one package per feature |
+| `ui/` | Handlers, templates, static assets (htmx, Pico classless). `view.go` renders pages, `request.go` and `response.go` hold what handlers share |
 | `ui/editor/` | Source of the Write page editor (CodeMirror 6); `npm install && npm run build` writes `ui/static/editor.js`, which is committed so building kenrei needs only Go |
 | `server/` | Thin layer over [kumo](https://github.com/ShashankRaoCoding/kumo)'s HTTP server (`kumo.New`, `kumo.Guard`); the library file is opened by `store/` |
 | `bib/` | BibTeX parser and importer |
@@ -184,7 +207,7 @@ Search is deterministic, so every result can be explained and reproduced.
 | `cite/` | Reference styles (APA, Harvard, Vancouver, NLM): in-text citations and reference lists for Write, Word and PDF export, and decks |
 | `ui/static/deck/` | Decks in the browser: `engine.js` (scene, morph, builds, drawing), `editor.js`, `player.js` (presenting), `export.js` (offline .html), `gif.js` |
 
-`store`, `search` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
+`store`, `search`, `app` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 
 ## Roadmap
 
