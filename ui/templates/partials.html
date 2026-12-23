@@ -2,7 +2,9 @@
 
 {{define "badge"}}<span class="badge {{slug .}}">{{.}}</span>{{end}}
 
-{{define "verdict"}}{{if .Answer}}<span class="badge {{.Answer}}" title="{{if .Percent}}tenbin is {{.Percent}}% sure the paper {{if eq .Answer "neutral"}}neither supports nor contradicts{{else}}{{.Answer}}{{end}} your sentence{{else}}On record in your library as contradicting this claim{{end}}">{{.Answer}}{{if .Percent}} {{.Percent}}%{{end}}</span>{{end}}{{end}}
+{{define "verdict"}}{{if .Answer}}<span class="badge {{slug .Answer}}" title="{{if .Percent}}tenbin is {{.Percent}}% sure {{if eq .Answer "partially supports"}}your sentence says what the paper does, and more{{else}}the paper {{if eq .Answer "neutral"}}neither supports nor contradicts{{else}}{{.Answer}}{{end}} your sentence{{end}}{{else}}On record in your library as contradicting this claim{{end}}">{{.Answer}}{{if .Percent}} {{.Percent}}%{{end}}</span>{{end}}{{end}}
+
+{{define "partial_note"}}{{if eq .Answer "partially supports"}}<p class="partial-note">Your sentence says more than this. Check that the extra detail has a source.</p>{{end}}{{end}}
 
 {{define "unlabelled"}}{{if .Unlabelled}}<p class="muted"><small>No supports or contradicts labels: tenbin is not running. <a href="/setup" hx-boost="false">Set it up</a>.</small></p>{{end}}{{end}}
 

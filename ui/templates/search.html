@@ -27,6 +27,7 @@
               <div class="group">{{template "verdict" .}}
                 {{range .Links}}<div>{{template "paper_line" .}}</div>{{end}}
               </div>
+              {{template "partial_note" .}}
             {{end}}
             {{with supporting .Papers}}{{if gt (len .) 1}}<p><button type="button" class="copy secondary" data-copy="{{citekeys .}}">Copy all supporting citekeys</button></p>{{end}}{{end}}
           {{else}}

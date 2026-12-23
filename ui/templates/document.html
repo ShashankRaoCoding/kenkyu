@@ -68,6 +68,7 @@
         <div class="suggest-group">{{template "verdict" .}}
           {{range .Links}}<button type="button" class="cite-btn" data-cite="{{.Paper.Citekey}}" title="Cite {{.Paper.Citekey}}: {{.Paper.Title}}">{{firstAuthor .Paper.Authors}}{{with .Paper.Year}}, {{.}}{{end}}</button>{{end}}
         </div>
+        {{template "partial_note" .}}
       {{else}}
         <p class="muted"><small>No papers linked yet. <a href="/claims/{{.Claim.ID}}" target="_blank">Add one</a>.</small></p>
       {{end}}

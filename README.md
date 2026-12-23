@@ -6,7 +6,7 @@ A local, LLM-free claim library: annotate papers with the claims they support, t
 
 **Write the sentence, find the citation.**
 
-Unlike traditional citation managers that organise *papers*, kenrei organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and as you write, each paper suggested is labelled **supports**, **contradicts** or **neutral**, with how sure that is.
+Unlike traditional citation managers that organise *papers*, kenrei organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and as you write, each paper suggested is labelled **supports**, **partially supports**, **contradicts** or **neutral**, with how sure that is.
 
 
 ## Install
@@ -52,7 +52,7 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Installing 
 2. **Add claims while reading.** On **Add claim**, pick a paper, write the claim in your own words, and set the page, tags and an optional quote. There is no link type to choose: whether the paper supports a sentence is judged when you write the sentence. As you type, similar claims already in the library appear. If one says the same thing, click **Link paper here** to add the paper to that claim instead of creating a duplicate.
 3. **Write in kenrei.** **Write** holds your drafts: Markdown that styles itself as you type (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
    - Cite with Pandoc-style keys, `[@Smith2020]` or `[@Smith2020; @Doe2019]` (type `[@` for completion). They show as *(Smith et al., 2020; Doe, 2019)*; click one to jump to it in the reference list, and ↩ there to jump back.
-   - Finish a sentence and the closest claims appear beside it, each paper labelled *supports*, *contradicts* or *neutral* with a percentage (see [Labels](#labels-supports-contradicts-neutral)). Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
+   - Finish a sentence and the closest claims appear beside it, each paper labelled *supports*, *partially supports*, *contradicts* or *neutral* with a percentage (see [Labels](#labels-supports-partially-supports-contradicts-neutral)). Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
    - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
    - **Import .docx** on **Write** turns a Word draft into a new document: headings, lists, quotes, bold and italics carry over. Mendeley Desktop, Mendeley Cite and Zotero citations, and typed ones such as `(Smith et al., 2020)`, become `[@Smith2020]` when every paper they cite is in the library (import the .bib first); the rest keep their text and are listed after the import. The reference list and any table of contents are left out, since Write builds its own reference list. Tables come in as plain paragraphs; footnotes and images are not imported.
    - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kenrei keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:8406/images/…` addresses, so Pandoc can fetch the pictures while kenrei is running. Image links to the web work too.
@@ -75,11 +75,13 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Installing 
    - A **claim** page shows every paper behind the claim, grouped by link type, and flags claims that rest on a single source.
 7. **Look for evidence against a claim.** On a claim's page, **Look for evidence against this claim** asks PubMed for papers that share the claim's words and contain negative wording (*no association*, *did not*, *failed to*, *contrary to*…). kenrei reads the abstracts of the first 30 and ranks them by the single sentence that most directly pushes back on the claim, which it shows with the claim's words and the negative wording marked. If every claim word together finds fewer than five papers, it searches for any of them instead. The query is shown and can be edited. **Add and link** adds the paper to your library (or uses the copy you already have) and links it to the claim, as *contradicts* unless you choose otherwise, with the sentence as the quote. From a terminal: `kenrei challenge <claim number>`.
 
-### Labels: supports, contradicts, neutral
+### Labels: supports, partially supports, contradicts, neutral
 
 Suggestions on **Write**, **Search** and **Decks** come in two steps. BM25 finds the claims closest to your sentence, as before. Then [tenbin](https://github.com/ShashankRaoCoding/tenbin), a small model that runs on your machine, reads what each of the top 20 papers says next to your sentence and labels it, with how sure it is.
 
 - **What is compared:** the quote saved with the paper, or the claim itself if there is no quote. A quote gives a better label, since it is the paper's own words.
+- **Supports or partially supports:** a paper *supports* your sentence only if it backs everything in it. If yours says what the paper does and adds something, the paper *partially supports* it, and a note reminds you that the extra detail needs a source. *Neutral* papers do neither.
+- **What it can miss:** a sentence starting with "It" or "This" is judged without the one before, so name the subject. It can also accept "is caused by" from a paper that only says "is".
 - **The percentage** is the model's confidence in its label, not the strength of the evidence. It learned from everyday English, so check labels that matter.
 - **First start.** kenrei shows a set-up page that offers to install tenbin (about 150 MB with its model; needs Python 3.11 or later). It goes in a folder of its own beside kenrei's binary and leaves your Python packages alone. kenrei opens when the model has loaded; later starts wait a few seconds for it to load.
 - **Without it.** Choose **Carry on without it** and suggestions have no labels. kenrei does not ask again; `/setup` installs it later. `--no-tenbin` skips it altogether, and `--tenbin CMD` or `$KENREI_TENBIN` uses a tenbin of your own.

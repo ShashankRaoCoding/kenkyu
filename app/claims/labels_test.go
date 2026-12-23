@@ -80,6 +80,34 @@ func TestSuggestLabelsPapers(t *testing.T) {
 	}
 }
 
+func TestASentenceThatSaysMoreIsPartiallySupported(t *testing.T) {
+	const yours = "Sleep improves memory in adults"
+	st := library(t)
+	// Neither paper says as much as the sentence; only A's text follows from it.
+	j := &judgeFunc{func(p stance.Pair) stance.Verdict {
+		if p == (stance.Pair{Paper: yours, Yours: "Sleep improves memory"}) {
+			return stance.Verdict{Answer: stance.Supports, Score: 0.97}
+		}
+		return stance.Verdict{Answer: stance.Neutral, Score: 0.99}
+	}}
+	got := labels(Suggest(context.Background(), st, j, yours))
+	if got["A"] != "partially supports 97" || got["B"] != "neutral 99" {
+		t.Errorf("%v", got)
+	}
+}
+
+type judgeFunc struct {
+	f func(stance.Pair) stance.Verdict
+}
+
+func (j *judgeFunc) Judge(_ context.Context, pairs []stance.Pair) ([]stance.Verdict, error) {
+	out := make([]stance.Verdict, len(pairs))
+	for i, p := range pairs {
+		out[i] = j.f(p)
+	}
+	return out, nil
+}
+
 func TestSuggestWithoutTenbin(t *testing.T) {
 	st := library(t)
 	for name, j := range map[string]Judge{"not ready": &fakeJudge{err: errors.New("no")}, "turned off": nil} {
@@ -105,9 +133,13 @@ func TestSuggestJudgesTheTopPapersOnly(t *testing.T) {
 			st.AddLink(store.Link{ClaimID: id, PaperID: p.ID, Type: "supports", Quote: "quote " + key})
 		}
 	}
-	j := &fakeJudge{}
+	judged := map[string]bool{}
+	j := &judgeFunc{func(p stance.Pair) stance.Verdict {
+		judged[p.Paper] = true
+		return stance.Verdict{Answer: stance.Contradicts, Score: 1}
+	}}
 	Suggest(context.Background(), st, j, "Sleep improves memory.")
-	if len(j.asked) != maxJudged {
-		t.Errorf("judged %d papers, want %d", len(j.asked), maxJudged)
+	if len(judged) != maxJudged {
+		t.Errorf("judged %d papers, want %d", len(judged), maxJudged)
 	}
 }
