@@ -59,12 +59,13 @@
 {{if .Err}}<p class="error">Search failed: {{.Err}}</p>{{end}}
 {{if .Query.Terms}}
   {{if .Hits}}
+  {{template "unlabelled" .}}
   <ol class="suggest">
   {{range .Hits}}
     <li>
       <p class="claim-text"><a href="/claims/{{.Claim.ID}}" target="_blank">{{highlight .Highlight}}</a></p>
-      {{range groupLinks .Links}}
-        <div class="suggest-group">{{template "badge" .Type}}
+      {{range .Papers}}
+        <div class="suggest-group">{{template "verdict" .}}
           {{range .Links}}<button type="button" class="cite-btn" data-cite="{{.Paper.Citekey}}" title="Cite {{.Paper.Citekey}}: {{.Paper.Title}}">{{firstAuthor .Paper.Authors}}{{with .Paper.Year}}, {{.}}{{end}}</button>{{end}}
         </div>
       {{else}}

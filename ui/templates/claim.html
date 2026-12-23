@@ -41,12 +41,7 @@
     <datalist id="paperlist">
       {{range .Papers}}<option value="{{.Citekey}} — {{short .Title 80}}">{{.Authors}} {{.Year}}</option>{{end}}
     </datalist>
-    <div class="grid-row">
-      <label>Link type
-        <select name="type">{{range linkTypes}}<option value="{{.}}">{{.}}</option>{{end}}</select>
-      </label>
-      <label>Page <input name="page"></label>
-    </div>
+    <label>Page <input name="page"></label>
     <label>Quote <textarea name="quote" rows="2"></textarea></label>
     <button type="submit">Link paper</button>
   </form>

@@ -2,6 +2,8 @@ package cli
 
 import (
 	"os"
+	"path/filepath"
+	"runtime"
 )
 
 // defaultDB is the library to open when --db is not given.
@@ -36,4 +38,27 @@ func existingOr(path string, old ...string) string {
 		}
 	}
 	return path
+}
+
+// dataDir is where kenrei keeps what it installs, the same folder that the
+// Python launcher (python/src/kenrei/_launcher.py) keeps the binary in.
+func dataDir() string {
+	if h := getenv("KENREI_HOME", "KENSEN_HOME"); h != "" {
+		return h
+	}
+	home, _ := os.UserHomeDir()
+	var root string
+	switch runtime.GOOS {
+	case "windows":
+		if root = os.Getenv("LOCALAPPDATA"); root == "" {
+			root = filepath.Join(home, "AppData", "Local")
+		}
+	case "darwin":
+		root = filepath.Join(home, "Library", "Application Support")
+	default:
+		if root = os.Getenv("XDG_DATA_HOME"); root == "" {
+			root = filepath.Join(home, ".local", "share")
+		}
+	}
+	return filepath.Join(root, "kenrei")
 }

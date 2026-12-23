@@ -70,9 +70,6 @@ func (h claimHandlers) renderForm(w http.ResponseWriter, r *http.Request, f clai
 		return err
 	}
 	f.Papers = papers
-	if f.Type == "" {
-		f.Type = "supports"
-	}
 	return h.render(w, r, "claim_new", "add", "Add claim", f)
 }
 
@@ -94,11 +91,10 @@ func (h claimHandlers) create(w http.ResponseWriter, r *http.Request) error {
 	return redirectWith(w, r, claimURL(id), "Claim saved.")
 }
 
-// evidenceFrom reads the fields that say how a paper bears on a claim.
+// evidenceFrom reads the fields that say which paper a claim rests on.
 func evidenceFrom(r *http.Request) claims.Evidence {
 	return claims.Evidence{
 		Paper: citekeyFromPicker(r.FormValue("paper")),
-		Type:  r.FormValue("type"),
 		Page:  r.FormValue("page"),
 		Quote: r.FormValue("quote"),
 	}
@@ -130,7 +126,7 @@ func (h claimHandlers) addLink(w http.ResponseWriter, r *http.Request, id int64)
 	if err != nil {
 		return redirectWith(w, r, claimURL(id), "%v", err)
 	}
-	return redirectWith(w, r, claimURL(id), "Linked %s (%s).", ev.Paper, ev.Type)
+	return redirectWith(w, r, claimURL(id), "Linked %s.", ev.Paper)
 }
 
 func (h claimHandlers) deleteLink(w http.ResponseWriter, r *http.Request, id int64) error {

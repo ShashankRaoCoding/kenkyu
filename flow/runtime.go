@@ -16,6 +16,8 @@ import (
 	"net/url"
 	"os"
 	"sync"
+
+	"github.com/ShashankRaoCoding/kenrei/internal/child"
 )
 
 // DefaultPort is where kenrei expects kenryu.
@@ -40,8 +42,8 @@ type Runtime struct {
 // connection is the kenryu in use; the zero value is none.
 type connection struct {
 	base   *url.URL
-	folder string   // its nodes folder
-	own    *process // nil when kenrei did not start it
+	folder string         // its nodes folder
+	own    *child.Process // nil when kenrei did not start it
 }
 
 func (r *Runtime) port() int {
@@ -126,8 +128,8 @@ func (r *Runtime) startOwn() (*url.URL, error) {
 }
 
 // forget stops using p once it has exited, so the next Start starts another.
-func (r *Runtime) forget(p *process) {
-	<-p.exited
+func (r *Runtime) forget(p *child.Process) {
+	<-p.Exited
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.inUse.own == p {
@@ -143,6 +145,6 @@ func (r *Runtime) Stop() {
 	r.inUse = connection{}
 	r.mu.Unlock()
 	if p != nil {
-		p.stop()
+		p.Stop()
 	}
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/ShashankRaoCoding/kenrei/lookup"
 	"github.com/ShashankRaoCoding/kenrei/pubmed"
 	"github.com/ShashankRaoCoding/kenrei/server"
+	"github.com/ShashankRaoCoding/kenrei/stance"
 	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
@@ -50,12 +51,17 @@ func New(st *store.Store, logger *log.Logger) (*UI, error) {
 // UseFlow turns on Flow, with kenryu run by rt. Call it before Routes.
 func (u *UI) UseFlow(rt *flow.Runtime) { u.flow = rt }
 
+// UseStance turns on labels for suggestions, given by rt, and holds every
+// page until it is set up. Call it before Routes.
+func (u *UI) UseStance(rt *stance.Runtime) { u.stance = rt }
+
 // Routes registers every feature's handlers on s.
 func (u *UI) Routes(s *server.Server) {
 	static, _ := fs.Sub(staticFS, "static")
 	s.Mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(static)))
 
 	res := &lookup.Resolver{}
+	setupHandlers{u.view}.routes(s)
 	searchHandlers{u.view}.routes(s)
 	claimHandlers{u.view}.routes(s)
 	evidenceHandlers{u.view, &challenge.Client{}, res}.routes(s)

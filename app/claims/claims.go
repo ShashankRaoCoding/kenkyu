@@ -7,10 +7,11 @@ import (
 	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
-// Evidence is how one paper bears on a claim, as typed into a form.
+// Evidence is the paper a claim rests on, as typed into a form. There is no
+// link type to choose: a claim is written from its paper, and whether that
+// supports a sentence is judged when the sentence is written (see Suggest).
 type Evidence struct {
 	Paper string // citekey
-	Type  string // one of store.LinkTypes
 	Page  string
 	Quote string
 }
@@ -70,9 +71,6 @@ func checkNew(st *store.Store, text string, ev Evidence) (store.Paper, error) {
 	if text == "" {
 		return store.Paper{}, problem.New(problem.Invalid, "Type the claim.")
 	}
-	if !store.ValidLinkType(ev.Type) {
-		return store.Paper{}, problem.New(problem.Invalid, "Pick how the paper relates to the claim.")
-	}
 	if ev.Paper == "" {
 		return store.Paper{}, nil
 	}
@@ -83,20 +81,28 @@ func checkNew(st *store.Store, text string, ev Evidence) (store.Paper, error) {
 	return p, nil
 }
 
-// AddEvidence links a paper to an existing claim. It returns the evidence as
-// saved: the paper's own citekey, and "supports" when no type was given.
+// AddEvidence links a paper to an existing claim, and returns the evidence as
+// saved, with the paper's own citekey. A paper that is already linked keeps
+// its link type, so one on record as contradicting the claim still does.
 func AddEvidence(st *store.Store, claimID int64, ev Evidence) (Evidence, error) {
 	p, err := st.PaperByCitekey(ev.Paper)
 	if err != nil {
 		return ev, problem.New(problem.Invalid, "No paper with citekey %q.", ev.Paper)
 	}
 	ev.Paper = p.Citekey
-	if ev.Type == "" {
-		ev.Type = "supports"
+	l := link(claimID, p.ID, ev)
+	links, err := st.LinksForClaims(claimID)
+	if err != nil {
+		return ev, err
 	}
-	return ev, st.AddLink(link(claimID, p.ID, ev))
+	for _, old := range links[claimID] {
+		if old.PaperID == p.ID {
+			l.Type = old.Type
+		}
+	}
+	return ev, st.AddLink(l)
 }
 
 func link(claimID, paperID int64, ev Evidence) store.Link {
-	return store.Link{ClaimID: claimID, PaperID: paperID, Type: ev.Type, Page: ev.Page, Quote: ev.Quote}
+	return store.Link{ClaimID: claimID, PaperID: paperID, Type: "supports", Page: ev.Page, Quote: ev.Quote}
 }

@@ -9,9 +9,16 @@ const maxHits = 10
 
 // Matches is the claims that fit a sentence, best first.
 type Matches struct {
-	Query search.Query
-	Hits  []store.Hit
-	Err   string // why the search failed, to show in place of results
+	Query      search.Query
+	Hits       []Hit
+	Err        string // why the search failed, to show in place of results
+	Unlabelled bool   // labels were wanted, but tenbin could not give them
+}
+
+// Hit is one claim found, with its papers grouped by label (see Suggest).
+type Hit struct {
+	store.Hit
+	Papers []Labelled
 }
 
 // Search finds the claims closest to a sentence.
@@ -24,6 +31,8 @@ func Search(st *store.Store, sentence string) Matches {
 	if err != nil {
 		m.Err = err.Error()
 	}
-	m.Hits = hits
+	for _, h := range hits {
+		m.Hits = append(m.Hits, Hit{Hit: h})
+	}
 	return m
 }

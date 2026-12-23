@@ -1,0 +1,68 @@
+{{define "setup"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Setting up · kenrei</title>
+<script>
+try {
+  const t = localStorage.getItem("kenrei-theme") ?? localStorage.getItem("kenkyu-theme");
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="/static/pico.classless.min.css">
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body class="setup">
+<section class="setup-card">
+  <p class="brand"><span class="seal" aria-hidden="true">研</span>kenrei</p>
+  {{template "setup_stage" .}}
+</section>
+</body>
+</html>{{end}}
+
+{{define "setup_stage"}}
+<form id="setup-stage" hx-target="this" hx-swap="outerHTML" aria-live="polite">
+  <input type="hidden" name="next" value="{{.Next}}">
+  <input type="hidden" name="stage" value="{{.Stage}}">
+{{if eq .Stage "missing"}}
+  <h1>Label your suggestions</h1>
+  <p>As you write, kenrei can say whether each paper it suggests <strong>supports</strong> or <strong>contradicts</strong> your sentence, and how sure it is.</p>
+  <p>That needs tenbin, a small add-on that runs on your computer. It is about 150 MB to download, once, and needs Python 3.11 or later. Your sentences never leave this machine.</p>
+  <div class="actions">
+    <button type="button" hx-post="/setup/install">Install tenbin</button>
+    <button type="button" class="secondary" hx-post="/setup/skip">Carry on without it</button>
+  </div>
+{{else if eq .Stage "failed"}}
+  <h1>tenbin did not start</h1>
+  <p class="error" role="alert">{{.Reason}}</p>
+  <p>If this is the first time, check that you are online: tenbin still has its model to download. You can also use kenrei without it; suggestions just won't be labelled.</p>
+  {{if ne .Reason .Err}}<details><summary>Everything it said</summary><pre class="setup-error">{{.Err}}</pre></details>{{end}}
+  <div class="actions">
+    <button type="button" hx-post="/setup/retry">Try again</button>
+    <button type="button" class="secondary" hx-post="/setup/skip">Carry on without it</button>
+  </div>
+{{else if eq .Stage "ready"}}
+  <h1>tenbin is ready</h1>
+  <p>Suggestions are labelled as you write.</p>
+  <p><a href="{{.Next}}" role="button">Open kenrei</a></p>
+{{else}}
+  <h1>Getting kenrei ready</h1>
+  <progress aria-label="Working"></progress>
+  <ol class="setup-steps">
+    {{if eq .Stage "installing"}}
+    <li aria-current="step">Installing tenbin and ONNX Runtime <small class="muted">about 55 MB</small></li>
+    <li>Loading the model <small class="muted">about 96 MB to download</small></li>
+    {{else}}
+    <li class="done">tenbin and ONNX Runtime are installed</li>
+    <li aria-current="step">Loading the model <small class="muted">a few seconds, or longer the first time, when about 96 MB is downloaded</small></li>
+    {{end}}
+  </ol>
+  <p class="muted"><small>kenrei opens by itself when this is done.
+    <button type="button" class="link-btn" hx-post="/setup/skip">Open it now, without labels until then</button></small></p>
+  <span hx-get="/setup/status" hx-trigger="every 1s" hx-include="closest form"></span>
+{{end}}
+</form>
+{{end}}

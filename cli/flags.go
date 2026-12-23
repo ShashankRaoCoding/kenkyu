@@ -13,6 +13,7 @@ const usage = `kenrei — write the sentence, find the citation.
 Usage:
   kenrei [--db FILE] [--addr HOST:PORT] [--open]
          [--nodes DIR] [--kenryu CMD] [--kenryu-port 8650]
+         [--tenbin CMD] [--no-tenbin]
 
 The library is one SQLite file: --db, else $KENREI_DB, else ./kenrei.db.
 Kenrei has no CLI commands; all library workflows run in the browser.

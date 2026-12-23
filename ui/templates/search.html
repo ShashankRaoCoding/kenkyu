@@ -16,18 +16,19 @@
 {{if .Query.Terms}}
   <p class="muted terms">Searching for: {{range .Query.Terms}}<code>{{.}}</code> {{end}}</p>
   {{if .Hits}}
+    {{template "unlabelled" .}}
     <ol class="hits">
     {{range .Hits}}
       <li>
         <article class="hit">
           <p class="claim-text"><a href="/claims/{{.Claim.ID}}">{{highlight .Highlight}}</a></p>
           {{if .Links}}
-            {{range groupLinks .Links}}
-              <div class="group">{{template "badge" .Type}}
+            {{range .Papers}}
+              <div class="group">{{template "verdict" .}}
                 {{range .Links}}<div>{{template "paper_line" .}}</div>{{end}}
               </div>
             {{end}}
-            {{with supporting .Links}}{{if gt (len .) 1}}<p><button type="button" class="copy secondary" data-copy="{{citekeys .}}">Copy all supporting citekeys</button></p>{{end}}{{end}}
+            {{with supporting .Papers}}{{if gt (len .) 1}}<p><button type="button" class="copy secondary" data-copy="{{citekeys .}}">Copy all supporting citekeys</button></p>{{end}}{{end}}
           {{else}}
             <p class="muted">No papers linked yet. <a href="/claims/{{.Claim.ID}}">Add one</a>.</p>
           {{end}}

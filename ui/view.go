@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ShashankRaoCoding/kenrei/stance"
 	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
@@ -22,6 +23,8 @@ type view struct {
 	st    *store.Store
 	log   *log.Logger
 	pages map[string]*template.Template
+
+	stance *stance.Runtime // labels suggestions; nil until UseStance
 }
 
 // shared are the templates every page is built on.

@@ -2,6 +2,10 @@
 
 {{define "badge"}}<span class="badge {{slug .}}">{{.}}</span>{{end}}
 
+{{define "verdict"}}{{if .Answer}}<span class="badge {{.Answer}}" title="{{if .Percent}}tenbin is {{.Percent}}% sure the paper {{if eq .Answer "neutral"}}neither supports nor contradicts{{else}}{{.Answer}}{{end}} your sentence{{else}}On record in your library as contradicting this claim{{end}}">{{.Answer}}{{if .Percent}} {{.Percent}}%{{end}}</span>{{end}}{{end}}
+
+{{define "unlabelled"}}{{if .Unlabelled}}<p class="muted"><small>No supports or contradicts labels: tenbin is not running. <a href="/setup" hx-boost="false">Set it up</a>.</small></p>{{end}}{{end}}
+
 {{define "paper_line"}}
 <span class="paper-line">
   {{template "copy" .Paper.Citekey}}

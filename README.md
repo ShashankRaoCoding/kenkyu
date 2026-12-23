@@ -6,7 +6,7 @@ A local, LLM-free claim library: annotate papers with the claims they support, t
 
 **Write the sentence, find the citation.**
 
-Unlike traditional citation managers that organise *papers*, kenrei organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and every link records whether the paper **supports**, **partially supports** or **contradicts** the claim. 
+Unlike traditional citation managers that organise *papers*, kenrei organises *claims*: the things papers let you say. A claim can rest on say five papers and one paper can support twenty claims, and as you write, each paper suggested is labelled **supports**, **contradicts** or **neutral**, with how sure that is.
 
 
 ## Install
@@ -34,7 +34,7 @@ go build
 ./kenrei --open      # serves http://127.0.0.1:8406 and opens it
 ```
 
-It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three features go online, and only when you use them: adding a paper from a link, looking for evidence against a claim, and counting keywords in PubMed. All three share one PubMed client and keep together within NCBI's rate limit (3 requests a second, or 10 with an API key). NCBI asks heavy users for an email and a key: set `$NCBI_EMAIL` and `$NCBI_API_KEY`. The whole library is one SQLite file: `--db FILE`, else `$KENREI_DB`, else `./kenrei.db`.
+It's one binary. htmx and Pico CSS are embedded, so it runs offline. Installing tenbin (below) downloads it once. After that only three features go online, and only when you use them: adding a paper from a link, looking for evidence against a claim, and counting keywords in PubMed. All three share one PubMed client and keep together within NCBI's rate limit (3 requests a second, or 10 with an API key). NCBI asks heavy users for an email and a key: set `$NCBI_EMAIL` and `$NCBI_API_KEY`. The whole library is one SQLite file: `--db FILE`, else `$KENREI_DB`, else `./kenrei.db`.
 
 ## Use
 
@@ -49,10 +49,10 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three 
    **Or add the paper you're reading.** On **Papers**, drag **+ kenrei** to your bookmarks bar. On a paper's page, click it: kenrei opens with the details filled in, ready to check and add, the way Mendeley's Web Importer does but with no browser extension. It reads the citation tags of the page you already have open, so it also works on journals that block programs and with your institution's login. If the page has no tags, kenrei falls back to looking up its address.
 
    If Mendeley later exports the same paper under a different citekey, `import` reports it as a DOI clash and leaves both as they are.
-2. **Add claims while reading.** On **Add claim**, pick a paper, write the claim in your own words, and set the link type, page, tags and an optional quote. As you type, similar claims already in the library appear. If one says the same thing, click **Link paper here** to add the paper to that claim instead of creating a duplicate.
+2. **Add claims while reading.** On **Add claim**, pick a paper, write the claim in your own words, and set the page, tags and an optional quote. There is no link type to choose: whether the paper supports a sentence is judged when you write the sentence. As you type, similar claims already in the library appear. If one says the same thing, click **Link paper here** to add the paper to that claim instead of creating a duplicate.
 3. **Write in kenrei.** **Write** holds your drafts: Markdown that styles itself as you type (`# headings`, `**bold**`, `*italics*`, `> quotes`), with the markup reappearing wherever the cursor is.
    - Cite with Pandoc-style keys, `[@Smith2020]` or `[@Smith2020; @Doe2019]` (type `[@` for completion). They show as *(Smith et al., 2020; Doe, 2019)*; click one to jump to it in the reference list, and ↩ there to jump back.
-   - Finish a sentence and the claims that back it appear beside it. Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
+   - Finish a sentence and the closest claims appear beside it, each paper labelled *supports*, *contradicts* or *neutral* with a percentage (see [Labels](#labels-supports-contradicts-neutral)). Click a paper to cite it: the citation goes before the full stop, or joins the citation already there.
    - The **References** list below the draft builds itself from what you cite, and flags keys that are not in the library. Drafts save as you type; **Download .md** gives the Markdown, which Pandoc can turn into Word or PDF.
    - **Import .docx** on **Write** turns a Word draft into a new document: headings, lists, quotes, bold and italics carry over. Mendeley Desktop, Mendeley Cite and Zotero citations, and typed ones such as `(Smith et al., 2020)`, become `[@Smith2020]` when every paper they cite is in the library (import the .bib first); the rest keep their text and are listed after the import. The reference list and any table of contents are left out, since Write builds its own reference list. Tables come in as plain paragraphs; footnotes and images are not imported.
    - **Images:** paste or drop a picture into a draft, or type `/` and pick **Image**. kenrei keeps it in the library file and writes `![name](/images/12)`; the picture shows in place, and the Markdown appears when the cursor is on that line. PNG, JPEG, GIF, WebP and BMP up to 25 MB. **Download .md** writes full `http://127.0.0.1:8406/images/…` addresses, so Pandoc can fetch the pictures while kenrei is running. Image links to the web work too.
@@ -65,7 +65,7 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three 
      - *Note:* no claim in your library links the cited paper to what the sentence says.
 
      A sentence is matched to the claim it makes the same way suggestions are found: the best search result that shares at least two words with it and links one of the papers it cites. Hedged sentences (*suggests*, *may*, *is associated with*) are not warned about strong wording. Every check is a word list or a count, so each warning says why it is there (see `check/`).
-4. **Search while writing.** Paste a draft sentence on **Search**. Results update as you type: ranked claims, the words that matched, and the papers behind each claim, grouped by link type. Click a citekey to copy it.
+4. **Search while writing.** Paste a draft sentence on **Search**. Results update as you type: ranked claims, the words that matched, and the papers behind each claim, grouped by label. Click a citekey to copy it.
 5. **Getting around.** A sidebar lists your documents and the library.
    - **Ctrl/Cmd+K** opens the quick switcher: type to jump to any document, paper or claim, or to search claims, start a document or add a paper from a pasted DOI.
    - **Ctrl/Cmd+\\** hides the sidebar; **Suggestions** in the Write page's top bar hides the suggestions panel. Both are remembered.
@@ -74,6 +74,16 @@ It's one binary. htmx and Pico CSS are embedded, so it runs offline. Only three 
    - A **paper** page shows every claim that paper bears on.
    - A **claim** page shows every paper behind the claim, grouped by link type, and flags claims that rest on a single source.
 7. **Look for evidence against a claim.** On a claim's page, **Look for evidence against this claim** asks PubMed for papers that share the claim's words and contain negative wording (*no association*, *did not*, *failed to*, *contrary to*…). kenrei reads the abstracts of the first 30 and ranks them by the single sentence that most directly pushes back on the claim, which it shows with the claim's words and the negative wording marked. If every claim word together finds fewer than five papers, it searches for any of them instead. The query is shown and can be edited. **Add and link** adds the paper to your library (or uses the copy you already have) and links it to the claim, as *contradicts* unless you choose otherwise, with the sentence as the quote. From a terminal: `kenrei challenge <claim number>`.
+
+### Labels: supports, contradicts, neutral
+
+Suggestions on **Write**, **Search** and **Decks** come in two steps. BM25 finds the claims closest to your sentence, as before. Then [tenbin](https://github.com/ShashankRaoCoding/tenbin), a small model that runs on your machine, reads what each of the top 20 papers says next to your sentence and labels it, with how sure it is.
+
+- **What is compared:** the quote saved with the paper, or the claim itself if there is no quote. A quote gives a better label, since it is the paper's own words.
+- **The percentage** is the model's confidence in its label, not the strength of the evidence. It learned from everyday English, so check labels that matter.
+- **First start.** kenrei shows a set-up page that offers to install tenbin (about 150 MB with its model; needs Python 3.11 or later). It goes in a folder of its own beside kenrei's binary and leaves your Python packages alone. kenrei opens when the model has loaded; later starts wait a few seconds for it to load.
+- **Without it.** Choose **Carry on without it** and suggestions have no labels. kenrei does not ask again; `/setup` installs it later. `--no-tenbin` skips it altogether, and `--tenbin CMD` or `$KENREI_TENBIN` uses a tenbin of your own.
+- **Contradictions on record.** A paper linked to a claim as *contradicts* (from **Look for evidence against this claim**, or an older library) with no quote is still shown as *contradicts*, without a percentage.
 
 ### Count keywords in PubMed
 
@@ -160,6 +170,7 @@ Search is deterministic, so every result can be explained and reproduced.
 - The draft sentence has its in-text citations and stopwords removed. The remaining words are OR-ed into an SQLite FTS5 query (`search/`, pure functions).
 - FTS5 ranks claims by **BM25** over claim text, tags and notes, with weights 1 / 2 / 0.5. It uses Porter stemming, so `regulate` matches `regulates`.
 - Each result shows the matched words highlighted, the query terms and the score.
+- tenbin then labels the papers found. It does not change the order.
 
 ## Layout
 
@@ -175,7 +186,8 @@ To add a feature, write its logic in `app/<feature>/`, then a handler in `ui/<fe
 
 | Feature | Handlers | Logic |
 | --- | --- | --- |
-| Search, quick switcher | `ui/search.go` | `app/claims/`, `app/switcher/` |
+| Set-up page | `ui/setup.go` | `stance/` |
+| Search, labels, quick switcher | `ui/search.go` | `app/claims/`, `app/switcher/` |
 | Claims | `ui/claims.go` | `app/claims/` |
 | Evidence against | `ui/evidence.go` | `app/evidence/` |
 | Papers, import | `ui/papers.go` | `app/papers/` |
@@ -203,6 +215,8 @@ To add a feature, write its logic in `app/<feature>/`, then a handler in `ui/<fe
 | `pubmed/` | The one NCBI E-utilities client: shared rate limit, retries, search, PubMed records and PMC full text (in memory) |
 | `count/` | Keyword shares in PubMed abstracts or PMC full text (from kazu) |
 | `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
+| `stance/` | The link to tenbin behind the labels: installs it, starts and stops it, and asks it to judge sentences |
+| `internal/child/` | Starting and stopping the helper programs, kenryu and tenbin |
 | `flow/` | The link to the installed kenryu behind Flows: finds or starts it on port 8650, serves its canvas at `/kenryu/` and asks it to draw figures |
 | `cite/` | Reference styles (APA, Harvard, Vancouver, NLM): in-text citations and reference lists for Write, Word and PDF export, and decks |
 | `ui/static/deck/` | Decks in the browser: `engine.js` (scene, morph, builds, drawing), `editor.js`, `player.js` (presenting), `export.js` (offline .html), `pptx.js` (PowerPoint slide), `gif.js` |

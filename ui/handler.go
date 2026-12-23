@@ -16,6 +16,10 @@ type handler func(w http.ResponseWriter, r *http.Request) error
 // handle registers h for a method and path pattern.
 func (v *view) handle(s *server.Server, pattern string, h handler) {
 	s.Handle(pattern, func(w http.ResponseWriter, r *http.Request) {
+		if v.held(r) {
+			http.Redirect(w, r, setupURL(r.URL.RequestURI()), http.StatusSeeOther)
+			return
+		}
 		if err := h(w, r); err != nil {
 			v.fail(w, err)
 		}

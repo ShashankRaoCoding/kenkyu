@@ -10,6 +10,7 @@ import (
 	"github.com/ShashankRaoCoding/kenrei/app/counts"
 	"github.com/ShashankRaoCoding/kenrei/challenge"
 	"github.com/ShashankRaoCoding/kenrei/search"
+	"github.com/ShashankRaoCoding/kenrei/stance"
 	"github.com/ShashankRaoCoding/kenrei/store"
 )
 
@@ -25,11 +26,13 @@ var funcs = template.FuncMap{
 		}
 		return strings.Join(keys, ", ")
 	},
-	"supporting": func(ls []store.Link) []store.Link {
+	// supporting is a claim's papers, less any that contradict the sentence
+	// or were judged to say nothing about it.
+	"supporting": func(papers []claims.Labelled) []store.Link {
 		var out []store.Link
-		for _, l := range ls {
-			if l.Type != "contradicts" {
-				out = append(out, l)
+		for _, p := range papers {
+			if p.Answer == "" || p.Answer == stance.Supports {
+				out = append(out, p.Links...)
 			}
 		}
 		return out
