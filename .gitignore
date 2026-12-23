@@ -4,3 +4,11 @@
 /kensen_v*
 /dist/
 __pycache__/
+/kenkyu
+/kensen
+
+# Libraries hold drafts and notes: never commit one.
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
