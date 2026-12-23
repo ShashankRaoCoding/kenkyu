@@ -124,7 +124,7 @@ What is searched:
 - **Builds.** Give an object a build step and it appears on that click within the slide; an entrance (fade, draw, grow, rise, count up) says how. Each slide has its own camera, so a slide zoomed onto one panel of a figure flies into it.
 - **Citations.** The deck's reference style (APA, Harvard, Vancouver, NLM) applies to every citation in it. Numeric styles number papers by first appearance across the slides the audience sees; speaker notes are not counted. A reference list shows either its own slide's papers, as a footer, or the whole deck's. Keys not in the library show in the accent colour, and finished sentences get the same suggestions and argument checks as on **Write**.
 - **Present.** **Present** (F5) opens the deck full screen from the current slide. Click, Space or → plays the next step or slide; ← steps back with no animation; the presenter view shows notes and the next slide.
-- **Export.** A single `.html` file that presents offline, animations included; PDF, one page per slide as it ends; MP4 or WebM recorded while it plays; GIF; or the scene as JSON.
+- **Export.** A single `.html` file that presents offline, animations included; PDF, one page per slide as it ends; a PowerPoint file with the whole deck on **one slide**, where every object is a real shape and every morph, entrance and exit is a PowerPoint animation (what PowerPoint cannot morph, such as new wording or a rectangle turning into a circle, crossfades along the same path); MP4 or WebM recorded while it plays; GIF; or the scene as JSON.
 - **In a draft.** `![Slide 3](/deck/4/s7.png)` puts a slide's final look into a document, and it follows the deck as it changes.
 
 ### Seed from a finished document
@@ -205,7 +205,7 @@ To add a feature, write its logic in `app/<feature>/`, then a handler in `ui/<fe
 | `internal/xmltree/` | Lenient XML tree for PMC full text (from kazu) |
 | `flow/` | The link to the installed kenryu behind Flows: finds or starts it on port 8650, serves its canvas at `/kenryu/` and asks it to draw figures |
 | `cite/` | Reference styles (APA, Harvard, Vancouver, NLM): in-text citations and reference lists for Write, Word and PDF export, and decks |
-| `ui/static/deck/` | Decks in the browser: `engine.js` (scene, morph, builds, drawing), `editor.js`, `player.js` (presenting), `export.js` (offline .html), `gif.js` |
+| `ui/static/deck/` | Decks in the browser: `engine.js` (scene, morph, builds, drawing), `editor.js`, `player.js` (presenting), `export.js` (offline .html), `pptx.js` (PowerPoint slide), `gif.js` |
 
 `store`, `search`, `app` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 

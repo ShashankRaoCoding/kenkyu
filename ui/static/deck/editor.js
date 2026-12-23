@@ -15,6 +15,7 @@ import {
 import { readBoot, fetchCites, cleanScene } from "./common.js";
 import { GifWriter } from "./gif.js";
 import { buildHTML } from "./export.js";
+import { buildPPTX } from "./pptx.js";
 
 const $ = id => document.getElementById(id);
 const boot = readBoot();
@@ -1308,6 +1309,28 @@ async function exportHTML() {
   }
 }
 
+// One PowerPoint slide with the whole deck on it, animated natively.
+async function exportPPTX() {
+  if (playing) return;
+  setStatus("Building the slide…", true);
+  const editing = renderer.host.editing;
+  try {
+    await updateCites(true);
+    await renderer.ready();
+    renderer.host.editing = false;
+    const file = await buildPPTX({ title: titleInput.value.trim() || "Deck", scene, renderer });
+    download(new Blob([file], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" }), "pptx");
+    setStatus("Exported: one slide, click to play each step");
+  } catch (err) {
+    console.error(err);
+    setStatus("Export failed: " + err.message, true);
+  } finally {
+    renderer.host.editing = editing;
+    measureAll();
+    render();
+  }
+}
+
 document.querySelectorAll("[data-export]").forEach(b => b.addEventListener("click", async e => {
   const fmt = b.dataset.export;
   b.closest("details")?.removeAttribute("open");
@@ -1322,6 +1345,7 @@ document.querySelectorAll("[data-export]").forEach(b => b.addEventListener("clic
     return;
   }
   if (fmt === "html") return exportHTML();
+  if (fmt === "pptx") return exportPPTX();
   if (fmt === "gif") return exportGif();
   if (fmt === "json") return download(new Blob([JSON.stringify(cleanScene(scene), null, 2)], { type: "application/json" }), "json");
   const type = VIDEO[fmt].find(t => MediaRecorder.isTypeSupported(t));
