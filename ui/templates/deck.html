@@ -85,7 +85,11 @@
     <aside class="deck-side">
       <div class="deck-props" id="dk-props"></div>
       <div class="deck-draft" id="dk-draft" hidden></div>
-      <div class="deck-suggest" id="dk-suggest" hidden></div>
+      <div class="deck-suggest" id="dk-suggest" hidden>
+        <div class="ds-head"><span>Suggestions</span><button type="button" class="text-btn" data-close>Hide</button></div>
+        <form id="dk-suggest-form" hidden hx-post="/write/suggest" hx-trigger="suggest" hx-target="#dk-suggestions" hx-sync="this:replace"><input type="hidden" name="q"></form>
+        <div id="dk-suggestions" aria-live="polite"></div>
+      </div>
     </aside>
   </div>
   <input type="file" id="dk-image-file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>

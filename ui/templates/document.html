@@ -25,6 +25,7 @@
       <div class="side-head"><h4>Suggestions</h4>
         <span><button type="button" class="text-btn" id="suggest-now" title="Search again for the sentence at the cursor">Refresh</button>
         <button type="button" class="text-btn" data-toggle-panel title="Hide suggestions">Hide</button></span></div>
+      <form id="suggest-form" hidden hx-post="/write/suggest" hx-trigger="suggest" hx-target="#suggestions" hx-sync="this:replace"><input type="hidden" name="q"></form>
       <div id="suggestions" aria-live="polite">
         <p class="muted">Finish a sentence and the claims that back it appear here. Click a paper to cite it.</p>
       </div>

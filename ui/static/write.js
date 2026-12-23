@@ -9,6 +9,7 @@
 
   // ---------- saving ----------
   let dirty = false, saveTimer = null, saving = false;
+  let wanted = false; // suggestions are waiting for a save to finish
   const form = () => {
     const f = new FormData();
     f.set("title", titleEl.value);
@@ -24,6 +25,7 @@
       if (!res.ok) throw new Error(res.status);
       stateEl.textContent = dirty ? "Edited" : "Saved";
       if (dirty) scheduleSave();
+      loadSuggestions();
     } catch (e) {
       dirty = true;
       stateEl.textContent = "Not saved: is kenrei still running?";
@@ -117,15 +119,21 @@
   }
 
   // ---------- suggestions ----------
-  let sugSeq = 0;
-  async function suggest(sentence) {
-    const seq = ++sugSeq;
-    const body = new URLSearchParams({ q: sentence });
-    try {
-      const res = await fetch("/write/suggest", { method: "POST", body });
-      const html = await res.text();
-      if (seq === sugSeq) sugEl.innerHTML = html;
-    } catch { /* kenrei stopped; the save indicator says so */ }
+  // Searching while the draft is being written finds the library locked, so
+  // the sentence is saved first and htmx loads its suggestions after that.
+  const sugForm = $("suggest-form");
+  function suggest(sentence) {
+    sugForm.elements.q.value = sentence;
+    wanted = true;
+    if (saving) return; // save() loads them when it is done
+    if (!dirty) { loadSuggestions(); return; }
+    clearTimeout(saveTimer);
+    save();
+  }
+  function loadSuggestions() {
+    if (!wanted) return;
+    wanted = false;
+    htmx.trigger(sugForm, "suggest");
   }
   sugEl.addEventListener("click", (ev) => {
     const b = ev.target.closest("[data-cite]");

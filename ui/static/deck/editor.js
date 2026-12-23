@@ -763,18 +763,24 @@ function textChanged() {
 }
 
 // Suggestions from the claim library for the sentence being typed.
-const sugEl = $("dk-suggest");
-let sugSeq = 0;
-async function suggest(sentence) {
-  const seq = ++sugSeq;
-  try {
-    const res = await fetch("/write/suggest", { method: "POST", body: new URLSearchParams({ q: sentence }) });
-    const html = await res.text();
-    if (seq !== sugSeq) return;
-    sugEl.hidden = false;
-    sugEl.innerHTML = `<div class="ds-head"><span>Suggestions</span><button type="button" class="text-btn" data-close>Hide</button></div>` + html;
-  } catch { /* kenrei stopped */ }
+// Searching while the deck is being written finds the library locked, so the
+// deck is saved first and htmx loads the suggestions after that.
+const sugEl = $("dk-suggest"), sugForm = $("dk-suggest-form");
+let sugWanted = false; // suggestions are waiting for a save to finish
+function suggest(sentence) {
+  sugForm.elements.q.value = sentence;
+  sugWanted = true;
+  if (saving) return; // save() loads them when it is done
+  if (!dirty) { loadSuggestions(); return; }
+  clearTimeout(saveTimer);
+  save();
 }
+function loadSuggestions() {
+  if (!sugWanted) return;
+  sugWanted = false;
+  htmx.trigger(sugForm, "suggest");
+}
+sugEl.addEventListener("htmx:afterSwap", () => { sugEl.hidden = false; });
 sugEl.addEventListener("click", e => {
   if (e.target.closest("[data-close]")) { sugEl.hidden = true; return; }
   const b = e.target.closest("[data-cite]");
@@ -1147,6 +1153,7 @@ async function save() {
     if (!r.ok) throw new Error((await r.text()).trim());
     setStatus(dirty ? "Unsaved" : "Saved", dirty);
     scheduleFrames();
+    loadSuggestions();
   } catch (err) {
     dirty = true;
     setStatus("Not saved: " + (err.message || "kenrei is not running"), true);

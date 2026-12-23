@@ -51,10 +51,12 @@ func Open(path string) (*Store, error) {
 }
 
 // dsn turns a file path into the file: URI the driver expects, with the
-// characters that would start a query or fragment escaped.
+// characters that would start a query or fragment escaped. Requests use the
+// library at the same time, so a connection that finds it locked waits up to
+// 5 seconds for it.
 func dsn(path string) string {
 	esc := strings.NewReplacer("%", "%25", "?", "%3f", "#", "%23")
-	return "file:" + esc.Replace(filepath.ToSlash(path)) + "?_pragma=foreign_keys(1)"
+	return "file:" + esc.Replace(filepath.ToSlash(path)) + "?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)"
 }
 
 // OpenDB wraps an open SQLite connection and applies the Kenrei schema.
