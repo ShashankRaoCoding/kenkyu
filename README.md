@@ -134,10 +134,28 @@ What is searched:
 - **Objects.** Text boxes (Markdown emphasis, `-` bullets, `[@key]` citations), rectangles and circles (one shape, `round` 0 to 1), lines and arrows, pie and bar charts, pictures, figures from a flow, a lone citation, and a reference list.
 - **Morph.** Duplicate a slide (Ctrl+Shift+D) and change things on the copy: same id = morph, an id on one side only = fade. Each object can have its own easing and delay; **Stagger** spreads delays across a selection.
 - **Builds.** Give an object a build step and it appears on that click within the slide; an entrance (fade, draw, grow, rise, count up) says how. Each slide has its own camera, so a slide zoomed onto one panel of a figure flies into it.
+- **Console.** The `>>>` prompt under the slide runs a small Python that draws. What it draws are ordinary objects; the code itself is never saved. See [Draw with code](#draw-with-code).
 - **Citations.** The deck's reference style (APA, Harvard, Vancouver, NLM) applies to every citation in it. Numeric styles number papers by first appearance across the slides the audience sees; speaker notes are not counted. A reference list shows either its own slide's papers, as a footer, or the whole deck's. Keys not in the library show in the accent colour, and finished sentences get the same suggestions and argument checks as on **Write**.
 - **Present.** **Present** (F5) opens the deck full screen from the current slide. Click, Space or → plays the next step or slide; ← steps back with no animation; the presenter view shows notes and the next slide.
 - **Export.** A single `.html` file that presents offline, animations included; PDF, one page per slide as it ends; a PowerPoint file with the whole deck on **one slide**, where every object is a real shape and every morph, entrance and exit is a PowerPoint animation (what PowerPoint cannot morph, such as new wording or a rectangle turning into a circle, crossfades along the same path); MP4 or WebM recorded while it plays; GIF; or the scene as JSON.
 - **In a draft.** `![Slide 3](/deck/4/s7.png)` puts a slide's final look into a document, and it follows the deck as it changes.
+
+### Draw with code
+
+The prompt at the bottom of a deck (Ctrl+`) takes Python and draws on the slide you are editing:
+
+```python
+for i in range(10):
+    for x in range(10):
+        box(200 + i * 40, 150 + x * 40, 32, fill=mix("accent", "muted", i / 10), id=f"b{i}_{x}")
+```
+
+- **Typing.** Enter runs a finished line; inside a block it starts a new one, and an empty line runs the block. Ctrl+Enter always runs. ↑ and ↓ go through what you ran. `help()` lists everything.
+- **Drawing.** `box`, `circle`, `line`, `arrow`, `text`, `bar`, `pie` and `cite`, placed by their centre on a slide `W` = 1280 by `H` = 720. All take `fill`, `rot`, `opacity`, `step`, `exit`, `enter`, `ease`, `delay` and `id`. Each returns its object, so `b = box(100, 100)` and then `b.x += 50` moves it.
+- **Morphs.** Give objects an `id` made from the loop variables. `copy_slide()` then drawing the same ids elsewhere makes them glide there. An id already on the slide is replaced, so running a loop again changes what it drew.
+- **Nothing is stored.** The code is not in the deck, its exports or the browser's storage. The ↑ history, variables and **Undo run** last until the page is closed.
+- **All or nothing.** A program that fails draws nothing and stays in the prompt to be fixed. **Undo run** takes back a run and leaves later edits by hand alone. A run stops after 5 seconds or 20,000 objects.
+- **The language.** Numbers, strings, f-strings, lists, tuples, dicts, comprehensions, `if`, `for`, `while`, `def`, `lambda`, the usual built-ins, `math` and `random`. It is read by kenrei itself (`dsl.js`), needs no Python installed, and has no classes, exceptions, files or packages such as numpy.
 
 ### Seed from a finished document
 
@@ -221,7 +239,7 @@ To add a feature, write its logic in `app/<feature>/`, then a handler in `ui/<fe
 | `internal/child/` | Starting and stopping the helper programs, kenryu and tenbin |
 | `flow/` | The link to the installed kenryu behind Flows: finds or starts it on port 8650, serves its canvas at `/kenryu/` and asks it to draw figures |
 | `cite/` | Reference styles (APA, Harvard, Vancouver, NLM): in-text citations and reference lists for Write, Word and PDF export, and decks |
-| `ui/static/deck/` | Decks in the browser: `engine.js` (scene, morph, builds, drawing), `editor.js`, `player.js` (presenting), `export.js` (offline .html), `pptx.js` (PowerPoint slide), `gif.js` |
+| `ui/static/deck/` | Decks in the browser: `engine.js` (scene, morph, builds, drawing), `editor.js`, `player.js` (presenting), `export.js` (offline .html), `pptx.js` (PowerPoint slide), `gif.js`, `console.js` (the prompt and what it can draw), `dsl.js` (the small Python it runs) |
 
 `store`, `search`, `app` and `ui` are kept apart so that a CLI, or a different search, can replace one layer later. The SQLite driver sits alone in `store/driver.go`.
 

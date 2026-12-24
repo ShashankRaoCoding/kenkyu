@@ -16,6 +16,7 @@ import { readBoot, fetchCites, cleanScene } from "./common.js";
 import { GifWriter } from "./gif.js";
 import { buildHTML } from "./export.js";
 import { buildPPTX } from "./pptx.js";
+import { mountConsole } from "./console.js";
 
 const $ = id => document.getElementById(id);
 const boot = readBoot();
@@ -206,9 +207,8 @@ function drawOverlay() {
 
 // ---------- objects ----------
 
-function nextId(prefix) {
-  const used = new Set(scene.slides.flatMap(s => s.objects.map(o => o.id)));
-  let n = 1;
+const usedIds = () => new Set(scene.slides.flatMap(s => s.objects.map(o => o.id)));
+function nextId(prefix, used = usedIds(), n = 1) {
   while (used.has(prefix + n)) n++;
   return prefix + n;
 }
@@ -391,9 +391,12 @@ function deleteSelected() {
   changed();
 }
 function duplicateObjects() {
-  const clones = [];
+  const clones = [], used = usedIds(), last = new Map();   // thousands may be selected
   for (const o of selObjs()) {
-    const c = { ...structuredClone(o), id: nextId(idPrefix(o.id)), x: o.x + 20, y: o.y + 20 };
+    const prefix = idPrefix(o.id), id = nextId(prefix, used, last.get(prefix));
+    used.add(id);
+    last.set(prefix, +id.slice(prefix.length));
+    const c = { ...structuredClone(o), id, x: o.x + 20, y: o.y + 20 };
     slide().objects.push(c);
     clones.push(c.id);
   }
@@ -1366,6 +1369,24 @@ function present() {
   window.open(`/decks/${deckId}/present?slide=${cur + 1}`, "_blank");
 }
 $("deck-present").addEventListener("click", e => { e.preventDefault(); present(); });
+
+// ---------- the console ----------
+
+// Code typed here draws ordinary objects and is never saved (console.js).
+mountConsole($("dk-console"), {
+  scene,
+  cur: () => cur,
+  busy: () => !!playing,
+  textWidth: o => Math.max(0, ...renderer.layoutText({ ...o, w: 1200 }).lines.map(l => l.width + l.indent)),
+  done: (at, moved, edited) => {
+    cur = at;
+    if (moved) sel = new Set();
+    else sel = new Set(selObjs().map(o => o.id));
+    changed({ save: edited });
+    if (edited) scheduleCites(true);
+    if (moved) slideList.children[cur]?.scrollIntoView({ block: "nearest" });
+  },
+});
 
 // ---------- start ----------
 

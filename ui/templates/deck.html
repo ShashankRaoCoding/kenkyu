@@ -92,6 +92,18 @@
       </div>
     </aside>
   </div>
+  <section class="deck-console" id="dk-console" aria-label="Console">
+    <div class="con-log" role="log" tabindex="0" aria-label="Console output" hidden></div>
+    <div class="con-row">
+      <span class="con-prompt" aria-hidden="true">&gt;&gt;&gt;</span>
+      <textarea id="dk-code" rows="1" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Python that draws on this slide"
+        placeholder="for i in range(10): box(200 + i*90, 360, 60)      help() lists what you can draw"
+        title="Enter runs; inside a block it starts a new line and an empty line runs · Ctrl+Enter always runs · ↑ ↓ history · Ctrl+` comes here"></textarea>
+      <button type="button" data-hide hidden title="Clear the output above">Clear</button>
+      <button type="button" data-undo disabled title="Take back what the last run drew">Undo run</button>
+      <button type="button" data-run title="Run (Ctrl+Enter)">Run</button>
+    </div>
+  </section>
   <input type="file" id="dk-image-file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp" hidden>
   <dialog id="dk-figure-dialog" class="deck-dialog">
     <form method="dialog">
