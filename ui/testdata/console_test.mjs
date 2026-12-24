@@ -54,7 +54,7 @@ test("loops draw ordinary objects, and no code is kept", () => {
   const { run } = d.execute("for i in range(100):\n    for x in range(100):\n        box(i, x)", 0);
   assert.equal(scene.slides[0].objects.length, 10001);
   const { id, type, x, y } = scene.slides[0].objects[1];
-  assert.deepEqual({ id, type, x, y }, { id: "box1", type: "box", x: 0, y: 0 });
+  assert.deepEqual({ id, type, x, y }, { id: "box1", type: "box", x: 0, y: 720 });
   assert.equal(report(run), "10,000 objects on slide 1");
   assert.ok(!plain(scene).includes("range"));
 });
@@ -114,5 +114,12 @@ test("lines run between their two points", () => {
   d.execute("arrow(500, 400, 100, 100)", 0);
   const o = scene.slides[0].objects[1];
   const ends = o.points.map(p => [o.x + p[0] * o.w, o.y + p[1] * o.h]);
-  assert.deepEqual(ends, [[500, 400], [100, 100]]);
+  assert.deepEqual(ends, [[500, 320], [100, 620]]);           // the scene counts down
+});
+
+test("y counts up from the bottom of the slide", () => {
+  const { scene, d } = deck();
+  const { value } = d.execute("b = box(10, 20)\nb.y += 5\nb.y", 0);
+  assert.equal(value, 25);
+  assert.equal(scene.slides[0].objects[1].y, 695);
 });

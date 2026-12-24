@@ -9,7 +9,7 @@
 // slide's picture for thumbnails and PDF.
 
 import {
-  W, H, MIN, THEMES, EASES, ENTERS, normalize, newScene, slideId, keyframes, timeline, frameAt,
+  W, H, MIN, flipY, THEMES, EASES, ENTERS, normalize, newScene, slideId, keyframes, timeline, frameAt,
   stepsOf, toWorld, toLocal, anchorOf, rad, citationGroups, groupsIn, keysIn, Renderer, hash,
 } from "./engine.js";
 import { readBoot, fetchCites, cleanScene } from "./common.js";
@@ -495,6 +495,7 @@ const FIELDS = {
 const ANIM = [["step", "number", 1], ["exit", "number", 1], ["enter", "select", ENTERS], ["ease", "select", Object.keys(EASES)], ["delay", "number", 0.05]];
 const HINTS = {
   id: "Same id on the next slide = morph.",
+  y: "Up from the bottom of the slide, to the object's centre.",
   round: "0 = square corners, 1 = circle or pill.",
   values: "Numbers separated by commas. Change them on the next slide and the chart morphs.",
   colors: "Hex colours separated by commas, one per value (blank = the theme's palette).",
@@ -591,6 +592,7 @@ function syncProps(force = false) {
       v = { step: 0, exit: 0, delay: 0, enter: "fade", ease: "inOut", from: 0, scope: "slide", font: "sans", align: "left", arrow: "end" }[key];
       if (i.dataset.kind === "colors" || i.dataset.kind === "keys") v = [];
     }
+    if (key === "y" && typeof v === "number") v = flipY(v);
     if (Array.isArray(v)) v = v.join(i.dataset.kind === "keys" ? "; " : ", ");
     if (i.type === "color") i.value = v ?? objs[0][key] ?? "#000000";
     else if (i.type === "number" && typeof v === "number") i.value = Math.round(v * 100) / 100;
@@ -627,7 +629,7 @@ function setProp(key, input) {
   } else if (input.type === "number") {
     const v = parseFloat(input.value);
     if (Number.isNaN(v)) return;
-    const val = key === "step" || key === "exit" || key === "from" ? Math.max(0, Math.round(v)) : key === "delay" ? Math.max(0, Math.min(0.9, v)) : v;
+    const val = key === "step" || key === "exit" || key === "from" ? Math.max(0, Math.round(v)) : key === "delay" ? Math.max(0, Math.min(0.9, v)) : key === "y" ? flipY(v) : v;
     objs.forEach(o => { if ((key === "step" || key === "exit" || key === "delay" || key === "from") && !val) delete o[key]; else o[key] = val; });
   } else if (key === "src") {
     objs.forEach(o => { renderer.forget(o.src); o.src = input.value.trim(); if (o.type !== "line") o.h = 0; });

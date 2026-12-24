@@ -21,6 +21,10 @@
 // HTML page all use this file as it is.
 
 export const W = 1280, H = 720, MIN = 10;
+// People count y up from the slide's bottom-left corner, as on a graph; a
+// scene counts it down from the top, as a canvas does. flipY turns either into
+// the other, for the console and the properties panel. Scenes do not change.
+export const flipY = y => H - y;
 
 export const THEMES = {
   paper: {

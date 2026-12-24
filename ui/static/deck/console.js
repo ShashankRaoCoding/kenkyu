@@ -11,7 +11,7 @@
 // dsl.js is the language, drawing() the functions a program draws with, Run
 // the record that lets a run be undone, and mountConsole the prompt.
 
-import { THEMES, EASES, ENTERS, W, H, lerpColor, slideId } from "./engine.js";
+import { THEMES, EASES, ENTERS, W, H, flipY, lerpColor, slideId } from "./engine.js";
 import { Interpreter, DslError, Handle, builtin, closest, incomplete, items, num, int, text, repr, typeName } from "./dsl.js";
 
 const MAX_OBJECTS = 20000;     // in one run
@@ -161,7 +161,8 @@ export class Run {
 const STYLE = "fill? rot? opacity? step? exit? enter? ease? delay? id?";
 const STYLE_KEYS = STYLE.replaceAll("?", "").split(" ");
 
-const HELP = `Everything is placed by its centre on a slide W = ${W} wide and H = ${H} high.
+const HELP = `(0, 0) is the bottom left of the slide and (W, H) = (${W}, ${H}) the top right.
+x and y place an object's centre.
   box(x, y, w=40, h=w, round=0)
   circle(x, y, r=20)
   line(x1, y1, x2, y2, width=3)      arrow(…) has a head; bend=0.3 curves it
@@ -185,13 +186,14 @@ export function drawing({ run, print, textWidth }) {
   const handle = o => new Handle(LABEL[o.type] || o.type, name => {
     if (name === "id") return o.id;
     known(o, name);
+    if (name === "y") return flipY(o.y);
     return Array.isArray(o[name]) ? o[name].slice() : o[name] ?? DEFAULTS[name] ?? null;
   }, (name, v) => {
     if (name === "id") fail("AttributeError", "an id is given when the object is drawn: box(…, id=\"name\")");
     known(o, name);
     v = CHECK[name](v, name, run().theme);
     run().touch(o);
-    o[name] = v;
+    o[name] = name === "y" ? flipY(v) : v;
   });
   const known = (o, name) => {
     const list = PROPS[o.type] || ANY;
@@ -213,6 +215,7 @@ export function drawing({ run, print, textWidth }) {
         if (!PROPS[o.type].includes(k)) fail("TypeError", `${name}() has no '${k}'`);
         o[k] = CHECK[k](o[k], k, r.theme);
       }
+      o.y = flipY(o.y);
       for (const k of ["step", "exit", "delay"]) if (!o[k]) delete o[k];
       if (o.type === "textbox") { o.w ??= Math.min(1200, Math.max(20, Math.ceil(textWidth(o)) + 4)); o.h = 0; }
       if (o.type === "cite") { o.w = 0; o.h = 0; }
@@ -221,7 +224,7 @@ export function drawing({ run, print, textWidth }) {
   };
   const stroke = (name, head) => shape(name, "x1 y1 x2 y2 width? arrow? bend?", name, (g, t) => {
     const [x1, y1, x2, y2] = ["x1", "y1", "x2", "y2"].map(k => finite(g[k], k));
-    const sx = Math.sign(x2 - x1) / 2, sy = Math.sign(y2 - y1) / 2;
+    const sx = Math.sign(x2 - x1) / 2, sy = Math.sign(y1 - y2) / 2;   // points are in scene units: y down
     return {
       type: "line", x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: Math.abs(x2 - x1), h: Math.abs(y2 - y1),
       points: [[-sx, -sy], [sx, sy]], width: g.width ?? 3, arrow: g.arrow ?? head, bend: g.bend ?? 0, sweep: 1, fill: t.ink,

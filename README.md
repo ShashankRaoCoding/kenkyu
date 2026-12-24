@@ -151,7 +151,7 @@ for i in range(10):
 ```
 
 - **Typing.** Enter runs a finished line; inside a block it starts a new one, and an empty line runs the block. Ctrl+Enter always runs. ↑ and ↓ go through what you ran. `help()` lists everything.
-- **Drawing.** `box`, `circle`, `line`, `arrow`, `text`, `bar`, `pie` and `cite`, placed by their centre on a slide `W` = 1280 by `H` = 720. All take `fill`, `rot`, `opacity`, `step`, `exit`, `enter`, `ease`, `delay` and `id`. Each returns its object, so `b = box(100, 100)` and then `b.x += 50` moves it.
+- **Drawing.** `box`, `circle`, `line`, `arrow`, `text`, `bar`, `pie` and `cite`, placed by their centre. (0, 0) is the bottom left of the slide and (`W`, `H`) = (1280, 720) the top right, as on a graph; the side panel's `y` counts the same way. All take `fill`, `rot`, `opacity`, `step`, `exit`, `enter`, `ease`, `delay` and `id`. Each returns its object, so `b = box(100, 100)` and then `b.x += 50` moves it.
 - **Morphs.** Give objects an `id` made from the loop variables. `copy_slide()` then drawing the same ids elsewhere makes them glide there. An id already on the slide is replaced, so running a loop again changes what it drew.
 - **Nothing is stored.** The code is not in the deck, its exports or the browser's storage. The ↑ history, variables and **Undo run** last until the page is closed.
 - **All or nothing.** A program that fails draws nothing and stays in the prompt to be fixed. **Undo run** takes back a run and leaves later edits by hand alone. A run stops after 5 seconds or 20,000 objects.
